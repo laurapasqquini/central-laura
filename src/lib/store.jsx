@@ -4,7 +4,7 @@ import { today, addDays, nextWorkday, toStr } from './dates';
 import { atualizarHistorico, marcarContato, marcarNaoCobrar } from './inadimplentes.js';
 import { seedRoutines, seedTasks, seedMarcos, TEMPLATES } from './seed';
 import { leituraDeBusca } from './whats';
-import { buildAgenda, dadosPaginaLolis, postsSorteio, brindesDoDia, ID_LEMBRETES, chaveApoiador, PIX_HUB, isWorkday } from './engine';
+import { buildAgenda, dadosPaginaLolis, postsSorteio, brindesDoDia, ID_LEMBRETES, chaveApoiador, corrigeHub, PIX_HUB, isWorkday } from './engine';
 import { apagarAnexos, linksAnexos } from './anexos';
 import { INDICADORES_PADRAO } from './chefes';
 import { CALENDARIOS } from '../data/calendarios';
@@ -636,7 +636,7 @@ export function StoreProvider({ user, children }) {
           const desdeApi = lista.some((x) => x.api) ? lista.reduce((m, x) => (x.data && x.data < m ? x.data : m), '9999') : null;
           const g = Object.fromEntries(Object.entries(s.ganhadores || {}).filter(([, x]) => x.data >= limite && nomeOk(x.nome) && !(desdeApi && x.data >= desdeApi)));
           for (const x of lista) if (nomeOk(x.nome) && x.data) g[`${x.data}|${x.nome}|${x.patrocinador}`] = x;
-          s = { ...s, ganhadores: g, ganhadoresEm: new Date(r.created_at).toLocaleDateString('sv-SE') };
+          s = { ...s, ganhadores: corrigeHub(g), ganhadoresEm: new Date(r.created_at).toLocaleDateString('sv-SE') };
         }
         // programação do sorteio diário (por cidade e esporte): base dos posts de anúncio e parabéns
         for (const r of rows.filter((x) => x.conta === 'programacao')) {
@@ -652,7 +652,7 @@ export function StoreProvider({ user, children }) {
             continue;
           }
           if (!p?.cidade || !p?.esporte || !p.dias) continue;
-          s = { ...s, programacao: { ...(s.programacao || {}), [`${p.cidade}|${p.esporte}`]: { cidade: p.cidade, esporte: p.esporte, dias: p.dias, em: new Date(r.created_at).toLocaleDateString('sv-SE') } } };
+          s = { ...s, programacao: { ...(s.programacao || {}), [`${p.cidade}|${p.esporte}`]: { cidade: p.cidade, esporte: p.esporte, dias: corrigeHub(p.dias), em: new Date(r.created_at).toLocaleDateString('sv-SE') } } };
         }
         // tarefas em aberto da Lolis no Hub (Atividades › Minha equipe): viram tarefas dela aqui;
         // as que saíram de "em aberto" (resolvidas ou repassadas no Hub) ganham baixa

@@ -22,7 +22,9 @@ function aviso(texto) {
   setTimeout(() => d.remove(), 2500);
 }
 
-function botao(msg) {
+// msgs = os pedaços de texto da mesma mensagem (o WhatsApp pode dividir uma lista em vários blocos)
+function botao(msgs) {
+  const msg = msgs[0];
   const b = document.createElement('button');
   b.className = 'central-btn';
   b.textContent = '➕ Central';
@@ -32,7 +34,7 @@ function botao(msg) {
     e.stopPropagation();
     const { hora, autor } = lerCabecalho(msg.getAttribute('data-pre-plain-text'));
     const conversa = nomeDaConversa();
-    const texto = (msg.innerText || '').trim();
+    const texto = msgs.map((m) => (m.innerText || '').trim()).filter(Boolean).join(String.fromCharCode(10));
     if (!texto) return aviso('⚠️ Essa mensagem não tem texto');
     // em grupo, mostra quem escreveu; no privado, o nome da conversa basta
     const contato = autor && conversa && autor !== conversa ? `${autor} (${conversa})` : conversa || autor || null;
@@ -56,13 +58,24 @@ function botao(msg) {
 }
 
 function marcar() {
+  // um botão só por mensagem: junta os blocos que estão no mesmo balão (linha da conversa)
+  const grupos = new Map();
   for (const msg of document.querySelectorAll('[data-pre-plain-text]')) {
     if (msg.dataset.central) continue;
-    msg.dataset.central = '1';
-    const balao = msg.parentElement;
+    if (msg.parentElement?.closest('[data-pre-plain-text]')) continue; // bloco dentro de outro
+    const linha = msg.closest('[data-id]') || msg.closest('[role="row"]') || msg.parentElement;
+    if (!linha) continue;
+    if (!grupos.has(linha)) grupos.set(linha, []);
+    grupos.get(linha).push(msg);
+  }
+  for (const [linha, msgs] of grupos) {
+    // já tem botão nessa mensagem: só marca os blocos novos
+    msgs.forEach((m) => (m.dataset.central = '1'));
+    if (linha.querySelector(':scope .central-btn')) continue;
+    const balao = msgs[0].parentElement;
     if (!balao) continue;
     balao.classList.add('central-balao');
-    balao.appendChild(botao(msg));
+    balao.appendChild(botao(msgs));
   }
 }
 

@@ -14,11 +14,10 @@ import { MARCA } from './components/ui';
 import { House, Heart, Repeat, PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react';
 
 // ícone com a marca da empresa (claro = menu escuro do computador; escuro = barra branca do celular)
-const marca = (claro, escuro, chip) =>
+const marca = (claro, escuro, branco) =>
   function Marca({ size = 18, escuro: e }) {
-    const img = <img src={MARCA(e ? escuro : claro)} alt="" style={{ height: chip && !e ? size - 6 : size }} className="w-auto shrink-0" />;
-    // passarinho azul some no menu escuro: vai num quadradinho claro
-    return chip && !e ? <span className="grid shrink-0 place-items-center rounded-md bg-[#e6e6e8]" style={{ width: size + 2, height: size + 2 }}>{img}</span> : img;
+    // passarinho azul some no menu escuro: lá ele fica branco, igual ao R do RANKEN
+    return <img src={MARCA(e ? escuro : claro)} alt="" style={{ height: size }} className={`w-auto shrink-0 ${branco && !e ? 'brightness-0 invert' : ''}`} />;
   };
 
 const TABS = [
@@ -125,7 +124,7 @@ function Shell() {
           {!fechado && (
             <>
               <div className="flex items-center gap-2"><img src={MARCA('r-branco')} alt="" className="h-3.5 w-auto" />RANKEN</div>
-              <div className="flex items-center gap-2"><span className="grid h-4 w-4 place-items-center rounded bg-[#e6e6e8]"><img src={MARCA('gralha-passaro')} alt="" className="h-2.5 w-auto" /></span>Gralha Azul</div>
+              <div className="flex items-center gap-2"><img src={MARCA('gralha-passaro')} alt="" className="h-3.5 w-auto brightness-0 invert" />Gralha Azul</div>
               <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-violet-400" />Pessoal</div>
             </>
           )}

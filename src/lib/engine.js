@@ -516,6 +516,12 @@ export function comoRetirar(pats, cidade = '') {
 
 // Programação do sorteio diário (do Hub), com o contato de cada apoiador trocado pelo que a Laura definiu
 // na central (Lolis › Delegado, link e frases › Contato dos apoiadores): vale para posts, brindes e 6x0
+// O Hub ainda escreve "hambúrguer de pernil" (Posto Malassise, Londrina), mas o prêmio é SANDUÍCHE de pernil:
+// corrige em tudo o que vem do Hub (posts, brindes, lembretes, página da Lolis)
+export const corrigeHub = (v) => {
+  const fix = (t) => t.replace(/hamb[uú]rgue(r|res)(\s+de\s+pernil)/gi, (m, fim, resto) => (m[0] === 'H' ? 'Sanduíche' : 'sanduíche') + (fim === 'res' ? 's' : '') + resto);
+  return typeof v === 'string' ? fix(v) : JSON.parse(fix(JSON.stringify(v ?? null)));
+};
 export const chaveApoiador = (nome = '') => semAcento(nome).replace(/[^a-z0-9]+/g, ' ').trim();
 // "Bonna Pizza" (o contato é a própria loja) → "a Bonna Pizza"; "Ronaldo Silva" → "Ronaldo"
 export function quemFala(contato = '', empresa = '') {
