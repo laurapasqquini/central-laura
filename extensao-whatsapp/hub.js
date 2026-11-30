@@ -103,11 +103,14 @@ function lerProgramacao() {
 let enviando = false;
 const jaAvisado = new Set();
 let avisouFalha = false;
-async function mandar(tipo, dados, chave, texto, quieto = false) {
+// renovarMin: manda de novo, mesmo sem nada novo, depois de tantos minutos (e sem aviso). Serve para o que a
+// central pode perder quando outro aparelho salva por cima uma versão antiga (ex.: os ganhadores do dia).
+async function mandar(tipo, dados, chave, texto, quieto = false, renovarMin = 0) {
   const hoje = new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD
   const assinatura = hoje + JSON.stringify(dados);
-  const salvo = (await chrome.storage.local.get(chave))[chave];
-  if (salvo === assinatura) {
+  const { [chave]: salvo, [`${chave}:em`]: em = 0 } = await chrome.storage.local.get([chave, `${chave}:em`]);
+  const renovar = salvo === assinatura && renovarMin > 0 && Date.now() - em > renovarMin * 60e3;
+  if (salvo === assinatura && !renovar) {
     // já mandou isso hoje: avisa uma vez por tela, para não ficar a dúvida (leitura em segundo plano não avisa)
     if (!quieto && !jaAvisado.has(chave)) {
       jaAvisado.add(chave);
@@ -119,8 +122,8 @@ async function mandar(tipo, dados, chave, texto, quieto = false) {
   chrome.runtime.sendMessage({ tipo, dados }, async (r) => {
     enviando = false;
     if (r?.ok) {
-      await chrome.storage.local.set({ [chave]: assinatura });
-      aviso(texto);
+      await chrome.storage.local.set({ [chave]: assinatura, [`${chave}:em`]: Date.now() });
+      if (!renovar) aviso(texto);
     } else {
       // mostra o motivo (ex.: extensão sem login neste Chrome) em vez de falhar calada
       aviso(`⚠️ Central: ${r?.erro || chrome.runtime.lastError?.message || 'não consegui enviar'}`, 8000);
@@ -563,7 +566,7 @@ async function ganhadoresDaApi() {
 function lerGanhadoresApi(forcar = false) {
   if (!forcar && Date.now() - ultimosGanhadores < 15 * 60e3) return;
   ultimosGanhadores = Date.now();
-  ganhadoresDaApi().then((g) => g && g.length && mandar('ganhadores', g, 'ultimoGanhadores', `✓ ${g.length} ganhadores recentes na Central`, true));
+  ganhadoresDaApi().then((g) => g && g.length && mandar('ganhadores', g, 'ultimoGanhadores', `✓ ${g.length} ganhadores recentes na Central`, true, 30));
 }
 
 // Plano (Central): os projetos da Expansão (checklist, responsável, estreia) e os atletas pagantes por praça,
