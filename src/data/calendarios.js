@@ -232,9 +232,10 @@ export function mensagemRodada(grupo, lista) {
     if (rd.n === 9 && ultima.n === 10) linhas.push('🔁 *Última rodada para encaixar jogos atrasados!*');
     return linhas.join('\n');
   });
+  const fechando = lista.some(({ c, rd }) => !rd.nome && rd.n === c.rodadas[c.rodadas.length - 1].n);
   const so = (f) => lista.every(f);
   const adv = so(({ c }) => c.esporte === 'beach') ? 'sua dupla adversária' : so(({ c }) => c.id.endsWith('-fem')) ? 'sua adversária' : 'seu adversário';
-  return [GRUPOS[grupo].topo, ...blocos, `*Os jogos já estão no app!* Combine com ${adv} e lance o resultado.`].join('\n\n');
+  return [GRUPOS[grupo].topo, ...blocos, ...(fechando ? ['🏁 *ÚLTIMA RODADA DA ETAPA!* Quem está sem jogo em alguma rodada: este é o momento de marcar e encaixar o jogo que falta. Me chama no privado que a gente vê a possibilidade de encaixe!'] : []), `*Os jogos já estão no app!* Combine com ${adv} e lance o resultado.`].join('\n\n');
 }
 
 export function rotinasDoDia(date, addDays) {
