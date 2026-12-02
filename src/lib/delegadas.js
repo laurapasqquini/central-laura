@@ -55,7 +55,7 @@ export function delegadas(tasks, ctx, { de = '', ate = '9999', busca = '' } = {}
     .filter((t) => t.who === 'lolis' && !t.whats)
     // com busca, procura em tudo; em "Tudo" (de vazio) entram também as antigas sem data de criação
     .filter((t) => (q ? semAcento(`${t.title} ${t.notes || ''}`).includes(q) : !de || (t.createdAt && t.createdAt >= de && t.createdAt <= ate)))
-    .map((t) => ({ id: t.id, titulo: t.title, notas: t.notes || '', delegadaEm: t.createdAt || null, origem: t.hubLolis ? 'Hub' : 'Central', ...situacao(t, ctx) }))
+    .map((t) => ({ id: t.id, titulo: t.title, notas: t.notes || '', delegadaEm: t.createdAt || null, origem: t.criadaPelaLolis ? 'Lolis' : t.hubLolis ? 'Hub' : 'Central', ...situacao(t, ctx) }))
     .sort((a, b) => (b.delegadaEm || '').localeCompare(a.delegadaEm || '') || ORDEM[a.tipo] - ORDEM[b.tipo] || a.titulo.localeCompare(b.titulo));
   const conta = { total: itens.length, feita: 0, nao: 0, aberto: 0, atrasada: 0 };
   for (const x of itens) conta[x.tipo]++;

@@ -8,6 +8,7 @@ import { quemFala } from '../lib/engine';
 import { EtapasRodadas } from './Etapas';
 import { EntregasLolis } from '../components/Entregas';
 import { MARCA } from '../components/ui';
+import { chaveNova, notaNova, idTarefaNova } from '../lib/lolisNovas.js';
 
 // Página da Lolis: abre pelo link secreto, sem login. Só mostra o dia dela, com um Copiar em cada mensagem.
 // O que ela marca (feito / não consegui + nota) vai para a central da Laura.
@@ -99,7 +100,7 @@ export default function LolisPublica({ token, embutida }) {
           </div>
         )}
 
-        {!dia ? <Caixa>Nada publicado para hoje ainda. A Lau atualiza quando abre a central.</Caixa> : <Protecao key={dia.date}><Dia dia={dia} andamento={dados.andamento || []} banco={dia.date === hoje ? dados.banco || [] : []} adiantar={dia.date === hoje ? dados.adiantar || [] : []} expansao={dia.date === hoje ? dados.expansao || null : null} token={token} /></Protecao>}
+        {!dia ? <Caixa>Nada publicado para hoje ainda. A Lau atualiza quando abre a central.</Caixa> : <Protecao key={dia.date}><Dia dia={dia} andamento={dados.andamento || []} banco={dia.date === hoje ? dados.banco || [] : []} adiantar={dia.date === hoje ? dados.adiantar || [] : []} expansao={dia.date === hoje ? dados.expansao || null : null} token={token} conhecidas={(dados.dias || []).flatMap((d) => [...(d.tarefas || []), ...(d.atrasadas || [])].map((t) => t.key))} /></Protecao>}
       </div>
     </div>
   );
@@ -344,7 +345,7 @@ const ehSorteio = (t) => /sorteio di[aá]rio/i.test(t.titulo);
 const chaveSorteio = (p) => `sorteio:${p.grupo}`;
 const idGrupo = (p) => `sorteio-${p.grupo.replace(/\W+/g, '-')}`;
 
-function Dia({ dia, andamento, banco, adiantar, expansao, token }) {
+function Dia({ dia, andamento, banco, adiantar, expansao, token, conhecidas = [] }) {
   const [aba, setAba] = useState('tarefas');
   // o que ela puxou do "Acabou? Puxa daqui" para hoje (guardado no navegador dela, por dia)
   const [puxados, setPuxados] = useState(() => {
@@ -497,6 +498,7 @@ function Dia({ dia, andamento, banco, adiantar, expansao, token }) {
               ),
             )}
             {!tarefas.length && !itensSorteio.length && <Caixa>Nenhuma tarefa.</Caixa>}
+            {dia.date === today() && <NovaTarefa token={token} conhecidas={conhecidas} />}
           </Secao>
 
           {(dia.seisZero || []).length > 0 && (
@@ -990,6 +992,93 @@ function Copiar({ texto }) {
     >
       {ok ? '✓ Copiado' : 'Copiar'}
     </button>
+  );
+}
+
+// ── A Lolis cria uma tarefa para ela mesma. Vai para a central da Laura (vira tarefa dela, aparece em Delegadas)
+// e volta para esta página quando a central atualizar. Enquanto isso fica aqui como "chegando na central".
+function lerPendentes() {
+  try {
+    const lista = JSON.parse(localStorage.getItem('lolis-novas') || '[]');
+    const limite = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+    return Array.isArray(lista) ? lista.filter((x) => x && x.id && x.criadaEm >= limite) : [];
+  } catch {
+    return [];
+  }
+}
+
+function NovaTarefa({ token, conhecidas }) {
+  const [aberta, setAberta] = useState(false);
+  const [titulo, setTitulo] = useState('');
+  const [prazo, setPrazo] = useState(today());
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState('');
+  const [pendentes, setPendentes] = useState(lerPendentes);
+  const guardarPendentes = (lista) => {
+    setPendentes(lista);
+    try {
+      localStorage.setItem('lolis-novas', JSON.stringify(lista));
+    } catch {
+      /* ignora */
+    }
+  };
+  const visiveis = pendentes.filter((p) => !conhecidas.includes(`t:${idTarefaNova(p.id)}`));
+
+  const salvar = async (e) => {
+    e.preventDefault();
+    if (!titulo.trim() || salvando) return;
+    setSalvando(true);
+    setErro('');
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const hoje = today();
+    const demo = import.meta.env.DEV && localStorage.getItem('paginaDemo');
+    const { error } = demo ? { error: null } : await supabase.rpc('lolis_anotar', { p_token: token, p_dia: hoje, p_chave: chaveNova(id), p_status: 'nova', p_nota: notaNova(titulo, prazo) });
+    setSalvando(false);
+    if (error) return setErro('Não consegui mandar agora. Confere a internet e tenta de novo.');
+    guardarPendentes([...pendentes, { id, titulo: titulo.trim(), prazo, criadaEm: hoje }]);
+    setTitulo('');
+    setPrazo(hoje);
+    setAberta(false);
+  };
+
+  return (
+    <div className="space-y-2">
+      {visiveis.map((p) => (
+        <div key={p.id} className="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-dashed ring-slate-200/70">
+          <span className="text-lg">🕓</span>
+          <span className="flex-1 text-[15px] text-slate-800">
+            {p.titulo}
+            <span className="block text-xs text-slate-500">
+              Chegando na central{p.prazo && p.prazo !== p.criadaEm ? ` · prazo ${fmtCurto(p.prazo)}` : ''}. Aparece aqui como tarefa quando a Lau atualizar a central.
+            </span>
+          </span>
+        </div>
+      ))}
+      {aberta ? (
+        <form onSubmit={salvar} className="space-y-2 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
+          <input autoFocus value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} placeholder="O que você vai fazer?" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-[15px] outline-none focus:border-ink" />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              Prazo
+              <input type="date" value={prazo} min={today()} onChange={(e) => setPrazo(e.target.value || today())} className="rounded-lg border border-slate-200 px-2 py-1 text-sm" />
+            </label>
+            <span className="flex-1" />
+            <button type="button" onClick={() => setAberta(false)} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-500 hover:bg-slate-50">
+              Cancelar
+            </button>
+            <button type="submit" disabled={!titulo.trim() || salvando} className="rounded-lg bg-ink px-3 py-1.5 text-sm font-bold text-white disabled:opacity-40">
+              {salvando ? 'Mandando…' : 'Criar tarefa'}
+            </button>
+          </div>
+          {erro && <p className="text-xs font-semibold text-red-600">{erro}</p>}
+          <p className="text-xs text-slate-500">Vai para a central da Lau como tarefa sua.</p>
+        </form>
+      ) : (
+        <button onClick={() => setAberta(true)} className="w-full rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-white">
+          ＋ Criar tarefa pra mim
+        </button>
+      )}
+    </div>
   );
 }
 

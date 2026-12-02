@@ -47,7 +47,7 @@ export default function DelegadasLolis({ onEdit }) {
     <section className="space-y-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
       <div className="space-y-1">
         <h2 className="text-sm font-bold uppercase tracking-wide text-amber-700">Delegadas</h2>
-        <p className="text-xs text-slate-500">Tudo o que você passou para a Lolis (com @lolis na anotação rápida ou pelo Hub), pelo dia em que delegou. As rotinas fixas dela ficam no Acompanhamento.</p>
+        <p className="text-xs text-slate-500">Tudo o que você passou para a Lolis (com @lolis na anotação rápida ou pelo Hub) e o que ela mesma criou na página dela, pelo dia em que entrou. As rotinas fixas dela ficam no Acompanhamento.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -114,7 +114,7 @@ function Linha({ x, recado, onEdit, onDesfazer }) {
       <button onClick={onEdit} className="min-w-0 flex-1 text-left">
         <span className={`block text-sm ${x.tipo === 'feita' ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{x.titulo}</span>
         <span className="block text-[11px] text-slate-400">
-          {detalhe} · {x.origem === 'Hub' ? 'veio do Hub' : 'pela central'}
+          {detalhe} · {x.origem === 'Lolis' ? 'criada pela Lolis' : x.origem === 'Hub' ? 'veio do Hub' : 'pela central'}
         </span>
         {x.nota && <span className={`block text-xs ${x.tipo === 'nao' ? 'text-red-600' : 'text-slate-500'}`}>"{x.nota}"</span>}
         {x.tipo === 'nao' && !x.nota && <span className="block text-xs text-red-600">sem explicar o porquê</span>}

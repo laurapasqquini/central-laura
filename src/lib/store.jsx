@@ -13,6 +13,7 @@ import { aplicarHubLaura } from './hubLaura.js';
 import { planoInicial } from './plano';
 import { mensagemParcela2, pagaEmDuas, dataFechamento } from './gralha';
 import { guardarTelefones, escalar, diasUteisEntre, metasLolis } from './acompanhamento.js';
+import { aplicarNovasLolis, ehNova } from './lolisNovas.js';
 
 // Os dados ficam no Supabase (nuvem) e com uma cópia no navegador (localStorage).
 // Tudo é salvo como um único documento por usuária, sincronizado entre PC e iPhone.
@@ -459,9 +460,14 @@ const saveAgenda = (userId, state) =>
     .then(() => {}, () => {})
     .then(() => salvarPaginaLolis(state));
 
+// O que vem da página da Lolis: primeiro as tarefas que ela criou para ela mesma ("nova:ID"), depois as marcações.
+function aplicarFeitosLolis(s, rows) {
+  return aplicarMarcasLolis(aplicarNovasLolis(s, rows), rows.filter((r) => !ehNova(r.chave)));
+}
+
 // Feitos da Lolis → baixa na central. Chaves: "t:ID" (tarefa), "r:ROTINA:DATA" (rotina),
 // "sorteio" (as rotinas de sorteio diário do dia) e "g:..." (mensagens de brinde, só registro).
-function aplicarFeitosLolis(s, rows) {
+function aplicarMarcasLolis(s, rows) {
   const porDia = {};
   const notas = {};
   for (const r of rows) {
