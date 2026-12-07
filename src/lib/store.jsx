@@ -14,6 +14,7 @@ import { planoInicial } from './plano';
 import { mensagemParcela2, pagaEmDuas, dataFechamento } from './gralha';
 import { guardarTelefones, escalar, diasUteisEntre, metasLolis } from './acompanhamento.js';
 import { aplicarNovasLolis, ehNova } from './lolisNovas.js';
+import { mesclar } from './mesclar.js';
 
 // Os dados ficam no Supabase (nuvem) e com uma cópia no navegador (localStorage).
 // Tudo é salvo como um único documento por usuária, sincronizado entre PC e iPhone.
@@ -552,6 +553,8 @@ export function StoreProvider({ user, children }) {
   const [sync, setSync] = useState('loading'); // loading | ok | saving | offline
   const ready = useRef(false);
   const lastJson = useRef(null); // o que a nuvem tem: evita salvar de volta o que acabou de chegar
+  const baseRef = useRef(null); // a última versão da nuvem que este aparelho viu (já migrada): base para juntar mudanças
+  const salvando = useRef(null); // salvamento em andamento (um de cada vez)
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -572,13 +575,11 @@ export function StoreProvider({ user, children }) {
       if (!alive) return;
       if (error) return setSync('offline');
       if (data) {
-        const migrated = migrate(data.data);
-        // se a migração mudou algo, lastJson fica com a versão antiga e o efeito de salvar sobe a nova
-        lastJson.current = JSON.stringify(data.data);
-        setState(migrated);
+        receberDaNuvem(data.data);
       } else {
         await supabase.from('central_state').upsert({ user_id: user.id, data: state, updated_at: new Date().toISOString() });
         lastJson.current = JSON.stringify(state);
+        baseRef.current = state;
       }
       ready.current = true;
       setSync('ok');
@@ -854,11 +855,7 @@ export function StoreProvider({ user, children }) {
     const ch = supabase
       .channel('central')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'central_state', filter: `user_id=eq.${user.id}` }, (p) => {
-        const json = JSON.stringify(p.new?.data);
-        if (p.new?.data && json !== lastJson.current) {
-          lastJson.current = json;
-          setState(migrate(p.new.data));
-        }
+        if (p.new?.data) receberDaNuvem(p.new.data);
       })
       .subscribe();
     // canal separado: se a tabela da extensão ainda não existir, não atrapalha a sincronização
@@ -885,21 +882,76 @@ export function StoreProvider({ user, children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user.id]);
 
-  // Cada mudança vai para a nuvem (agrupando cliques rápidos).
+  // Chegou uma versão da nuvem (ao abrir, ao voltar para o app ou por outro aparelho).
+  // Se aqui tem mudança que ainda não subiu, junta as duas; senão fica a da nuvem.
+  // (se a migração mudou algo, lastJson fica com a versão crua e o efeito de salvar sobe a nova)
+  function receberDaNuvem(cru) {
+    const json = JSON.stringify(cru);
+    if (json === lastJson.current) return;
+    // aviso atrasado de uma versão mais velha do que a que já temos: ignora
+    if ((Number(cru?._v) || 0) < (Number(baseRef.current?._v) || 0)) return;
+    const deles = migrate(cru);
+    const base = baseRef.current;
+    lastJson.current = json;
+    baseRef.current = deles;
+    setState((meu) => (ready.current && base ? mesclar(base, meu, deles) : deles));
+  }
+
+  // Cada mudança vai para a nuvem (agrupando cliques rápidos). Só grava se a nuvem ainda estiver na versão
+  // que este aparelho viu por último (_v). Se outro aparelho gravou antes, busca a versão nova, junta com o
+  // que mudou aqui e grava de novo: um aparelho desatualizado nunca apaga o que foi feito em outro.
   useEffect(() => {
     if (!ready.current) return;
-    const json = JSON.stringify(state);
-    if (json === lastJson.current) return;
+    if (JSON.stringify(state) === lastJson.current) return;
     setSync('saving');
-    const t = setTimeout(async () => {
-      const { error } = await supabase.from('central_state').upsert({ user_id: user.id, data: state, updated_at: new Date().toISOString() });
-      if (error) return setSync('offline');
-      lastJson.current = json;
-      setSync('ok');
-      saveAgenda(user.id, state);
-    }, 700);
+    const t = setTimeout(() => subir(), 700);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, user.id]);
+
+  async function subir() {
+    if (salvando.current) return void (salvando.current.denovo = true);
+    salvando.current = { denovo: false };
+    try {
+      for (let tentativa = 0; tentativa < 4; tentativa++) {
+        const meu = stateRef.current;
+        if (JSON.stringify(meu) === lastJson.current) return setSync('ok');
+        const v = Number(baseRef.current?._v) || 0;
+        const novo = { ...meu, _v: v + 1 };
+        const agora = new Date().toISOString();
+        // primeira vez com versão: grava direto (a nuvem ainda não tem _v)
+        const direto = () => supabase.from('central_state').upsert({ user_id: user.id, data: novo, updated_at: agora }).select('user_id');
+        let { data: rows, error } = v ? await supabase.from('central_state').update({ data: novo, updated_at: agora }).eq('user_id', user.id).eq('data->>_v', String(v)).select('user_id') : await direto();
+        // se o banco recusar a gravação com versão, grava do jeito antigo em vez de travar
+        if (error && v) ({ data: rows, error } = await direto());
+        if (error) return setSync('offline');
+        if (rows?.length) {
+          lastJson.current = JSON.stringify(novo);
+          baseRef.current = novo;
+          // o que mudou aqui enquanto gravava continua (e sobe no próximo salvamento)
+          setState((s) => (s === meu ? novo : { ...s, _v: v + 1 }));
+          setSync('ok');
+          saveAgenda(user.id, novo);
+          return;
+        }
+        // outro aparelho gravou antes: busca a versão nova e junta com o que mudou aqui
+        const { data, error: e2 } = await supabase.from('central_state').select('data').eq('user_id', user.id).maybeSingle();
+        if (e2 || !data) return setSync('offline');
+        const base = baseRef.current;
+        const deles = migrate(data.data);
+        const junto = mesclar(base, meu, deles);
+        lastJson.current = JSON.stringify(data.data);
+        baseRef.current = deles;
+        stateRef.current = junto;
+        setState((s) => (s === meu ? junto : mesclar(base, s, deles)));
+      }
+      setSync('offline');
+    } finally {
+      const denovo = salvando.current?.denovo;
+      salvando.current = null;
+      if (denovo) subir();
+    }
+  }
 
   const actions = useMemo(() => {
     const patchTask = (id, fn) => setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...fn(t) } : t)) }));
