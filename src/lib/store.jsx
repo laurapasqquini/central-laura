@@ -1023,6 +1023,33 @@ export function StoreProvider({ user, children }) {
           return { ...s, inadHist: marcarNaoCobrar(base, x, dia, today()) };
         }),
       setMsgInadimplentes: (patch) => setState((s) => ({ ...s, msgInadimplentes: { ...(s.msgInadimplentes || {}), ...patch } })),
+      // saúde: remédios (cadastro e "tomei") e o ciclo menstrual (dias de menstruação, fluxo e sintomas)
+      addRemedio: (r) => setState((s) => ({ ...s, remedios: [...(s.remedios || []), { id: uid(), ativo: true, inicio: today(), ...r }] })),
+      updateRemedio: (id, patch) => setState((s) => ({ ...s, remedios: (s.remedios || []).map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
+      deleteRemedio: (id) => setState((s) => ({ ...s, remedios: (s.remedios || []).filter((r) => r.id !== id) })),
+      tomarRemedio: (date, id, hora) =>
+        setState((s) => {
+          const t = { ...(s.remediosTomados || {}) };
+          if (hora) t[`${date}|${id}`] = hora;
+          else delete t[`${date}|${id}`];
+          return { ...s, remediosTomados: t };
+        }),
+      setMenstruacao: (date, fluxo) =>
+        setState((s) => {
+          const dias = { ...(s.ciclo?.dias || {}) };
+          if (fluxo) dias[date] = fluxo;
+          else delete dias[date];
+          return { ...s, ciclo: { ...(s.ciclo || {}), dias } };
+        }),
+      toggleSintoma: (date, sintoma) =>
+        setState((s) => {
+          const sintomas = { ...(s.ciclo?.sintomas || {}) };
+          const atual = sintomas[date] || [];
+          const novo = atual.includes(sintoma) ? atual.filter((x) => x !== sintoma) : [...atual, sintoma];
+          if (novo.length) sintomas[date] = novo;
+          else delete sintomas[date];
+          return { ...s, ciclo: { ...(s.ciclo || {}), sintomas } };
+        }),
       // cobrança Pix (vem do Hub todo dia): passa para a Lolis ou volta para a Laura
       pixPraLolis: (id, lolis) =>
         setState((s) => {

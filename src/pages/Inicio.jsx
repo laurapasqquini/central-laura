@@ -9,6 +9,8 @@ import { ItemRow, QuickAdd, TaskModal } from '../components/ui';
 import { NotifBanner } from '../components/Notif';
 import { frenteDoAviso } from '../components/ListaDoDia';
 import { AvisoPontoLolis, LinhaPontoLolis } from '../components/PontoLolis';
+import { RemediosHoje } from './Saude';
+import { remediosDoDia } from '../lib/saude';
 
 const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 const TONE_DOT = { red: 'bg-red-500', amber: 'bg-amber-500', violet: 'bg-violet-500', sky: 'bg-sky-500' };
@@ -89,6 +91,14 @@ export default function Inicio({ go }) {
       <NotifBanner onOpen={() => go?.('routines')} />
       <QuickAdd defaultArea="ranken" />
       <AvisoPontoLolis />
+
+      {/* remédios de hoje: some quando todos foram tomados */}
+      {remediosDoDia(state, ref).some((r) => !r.tomado) && (
+        <section className="space-y-2 rounded-xl bg-violet-50/70 p-4 ring-1 ring-violet-100 sm:p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-violet-800">💊 Remédios de hoje</h2>
+          <RemediosHoje compacto />
+        </section>
+      )}
 
       {/* ---------- Foco de agora ---------- */}
       <section className="space-y-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
