@@ -73,21 +73,31 @@ const PADRAO_CICLO = 28;
 const PADRAO_MENSTRUACAO = 5;
 const media = (xs) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 
+// os dias de menstruação: os registrados + a que está em andamento (do início até hoje, no máx. 10 dias)
+export function diasMenstruados(ciclo = {}, ref = today()) {
+  const dias = { ...(ciclo.dias || {}) };
+  const ini = ciclo.emAndamento;
+  if (ini && ini <= ref) for (let d = ini; d <= ref && diffDays(d, ini) < 10; d = addDays(d, 1)) dias[d] = dias[d] || 'medio';
+  return dias;
+}
+
 // as menstruações registradas: cada sequência de dias marcados (com até 1 dia de folga no meio) é uma
-export function menstruacoes(ciclo = {}) {
-  const dias = Object.keys(ciclo.dias || {}).sort();
+export function menstruacoes(ciclo = {}, ref = today()) {
+  const dias = Object.keys(diasMenstruados(ciclo, ref)).sort();
   const out = [];
   for (const d of dias) {
     const ult = out.at(-1);
     if (ult && diffDays(d, ult.fim) <= 2) ult.fim = d;
     else out.push({ inicio: d, fim: d });
   }
-  return out.map((m) => ({ ...m, duracao: diffDays(m.fim, m.inicio) + 1 }));
+  return out.map((m) => ({ ...m, duracao: diffDays(m.fim, m.inicio) + 1, emAndamento: !!ciclo.emAndamento && m.inicio <= ciclo.emAndamento && m.fim >= ciclo.emAndamento }));
 }
+// a menstruação (período) que contém o dia, se houver
+export const periodoDoDia = (ms, date) => ms.find((m) => date >= m.inicio && date <= m.fim) || null;
 
 // média dos últimos ciclos (ignora intervalos fora do normal, como um mês sem registro)
 export function resumoCiclo(ciclo = {}, ref = today()) {
-  const ms = menstruacoes(ciclo);
+  const ms = menstruacoes(ciclo, ref);
   const intervalos = ms.slice(1).map((m, i) => diffDays(m.inicio, ms[i].inicio)).filter((n) => n >= 18 && n <= 45);
   const duracaoCiclo = media(intervalos.slice(-6)) || PADRAO_CICLO;
   const duracaoMenstruacao = media(ms.filter((m) => m.fim < ref || ms.at(-1) !== m).map((m) => m.duracao).slice(-6)) || PADRAO_MENSTRUACAO;
@@ -154,7 +164,7 @@ export function faseDoDia(diaDoCiclo, duracaoCiclo, duracaoMenstruacao) {
 
 // como ESTE dia aparece no calendário: menstruou (registrado), menstruação prevista, fértil, ovulação
 export function marcaDoDia(ciclo, resumo, date) {
-  if ((ciclo.dias || {})[date]) return 'menstruou';
+  if (resumo.ms?.some((m) => date >= m.inicio && date <= m.fim)) return 'menstruou';
   const { ms, duracaoCiclo, duracaoMenstruacao, ultima } = resumo;
   if (!ultima) return null;
   // o ciclo ao qual o dia pertence: o último início registrado antes dele, ou um ciclo previsto depois

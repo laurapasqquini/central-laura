@@ -1041,6 +1041,44 @@ export function StoreProvider({ user, children }) {
           else delete dias[date];
           return { ...s, ciclo: { ...(s.ciclo || {}), dias } };
         }),
+      // menstruação por período: começou em `inicio` e parou em `fim` (sem fim = ainda está menstruada).
+      // `antes` é o período que está sendo editado (os dias dele saem antes de gravar o novo)
+      salvarPeriodo: ({ inicio, fim, antes }) =>
+        setState((s) => {
+          const c = s.ciclo || {};
+          const velhos = c.dias || {};
+          const dias = { ...velhos };
+          let emAndamento = c.emAndamento || null;
+          if (antes) {
+            for (let d = antes.inicio; d <= antes.fim; d = addDays(d, 1)) delete dias[d];
+            if (emAndamento && emAndamento >= antes.inicio && emAndamento <= antes.fim) emAndamento = null;
+          }
+          if (fim) {
+            for (let d = inicio; d <= fim; d = addDays(d, 1)) dias[d] = velhos[d] || 'medio';
+            if (emAndamento && emAndamento >= inicio && emAndamento <= fim) emAndamento = null;
+          } else {
+            for (let d = inicio; d <= today(); d = addDays(d, 1)) dias[d] = velhos[d] || 'medio';
+            emAndamento = inicio;
+          }
+          return { ...s, ciclo: { ...c, dias, emAndamento } };
+        }),
+      apagarPeriodo: ({ inicio, fim }) =>
+        setState((s) => {
+          const c = s.ciclo || {};
+          const dias = { ...(c.dias || {}) };
+          for (let d = inicio; d <= fim; d = addDays(d, 1)) delete dias[d];
+          const emAndamento = c.emAndamento && c.emAndamento >= inicio && c.emAndamento <= fim ? null : c.emAndamento || null;
+          return { ...s, ciclo: { ...c, dias, emAndamento } };
+        }),
+      pararPeriodo: (fim) =>
+        setState((s) => {
+          const c = s.ciclo || {};
+          if (!c.emAndamento) return s;
+          const dias = { ...(c.dias || {}) };
+          for (let d = c.emAndamento; d <= fim; d = addDays(d, 1)) dias[d] = dias[d] || 'medio';
+          for (const d of Object.keys(dias)) if (d > fim && d <= today() && d >= c.emAndamento) delete dias[d];
+          return { ...s, ciclo: { ...c, dias, emAndamento: null } };
+        }),
       toggleSintoma: (date, sintoma) =>
         setState((s) => {
           const sintomas = { ...(s.ciclo?.sintomas || {}) };

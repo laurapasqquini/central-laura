@@ -14,6 +14,8 @@ import {
   janelaFertil,
   faseDoDia,
   marcaDoDia,
+  diasMenstruados,
+  periodoDoDia,
   sintomasPorFase,
   FASES,
   SINTOMAS,
@@ -224,6 +226,7 @@ function Ciclo() {
   const r = resumoCiclo(ciclo, ref);
   const [dia, setDia] = useState(ref);
   const [mes, setMes] = useState(ref.slice(0, 7));
+  const [periodo, setPeriodo] = useState(null); // formulário de começou/parou (null = fechado)
   const porFase = sintomasPorFase(ciclo, r);
 
   const fase = r.ultima ? faseDoDia(r.diaDoCiclo, r.duracaoCiclo, r.duracaoMenstruacao) : null;
@@ -236,7 +239,7 @@ function Ciclo() {
 
       {!r.ultima ? (
         <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-900 ring-1 ring-rose-100">
-          <b>Pra começar:</b> no calendário abaixo, toque no primeiro dia da sua última menstruação e marque o fluxo. Se lembrar, marque também as anteriores: quanto mais meses registrados, mais certa fica a previsão.
+          <b>Pra começar:</b> toque em "Registrar menstruação" e informe quando a última começou e quando parou. Se lembrar, registre também as anteriores: quanto mais meses, mais certa fica a previsão.
         </div>
       ) : (
         <>
@@ -292,9 +295,11 @@ function Ciclo() {
         </>
       )}
 
+      <RegistrarPeriodo form={periodo} setForm={setPeriodo} r={r} />
+
       <div className="grid items-start gap-4 md:grid-cols-[minmax(0,22rem)_1fr]">
         <Calendario mes={mes} setMes={setMes} dia={dia} setDia={setDia} r={r} />
-        <PainelDia dia={dia} />
+        <PainelDia dia={dia} r={r} editar={(p) => setPeriodo(p)} />
       </div>
 
       {r.ms.length > 0 && <Historico r={r} porFase={porFase} />}
@@ -404,12 +409,118 @@ function Calendario({ mes, setMes, dia, setDia, r }) {
   );
 }
 
-function PainelDia({ dia }) {
+// registrar a menstruação por período: quando começou e quando parou (os dias do meio a central preenche)
+function RegistrarPeriodo({ form, setForm, r }) {
+  const { salvarPeriodo, apagarPeriodo, pararPeriodo } = useStore();
+  const ref = today();
+  const ontem = addDays(ref, -1);
+  const atual = r.ms.find((m) => m.emAndamento);
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+
+  if (!form) {
+    if (atual) {
+      const n = diffDays(ref, atual.inicio) + 1;
+      return (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 p-3 ring-1 ring-rose-200">
+          <div className="min-w-[200px] flex-1 text-sm text-rose-900">
+            🩸 <b>Menstruada desde {ddmm(atual.inicio)}</b> (dia {n}). Quando parar, me avisa aqui:
+          </div>
+          <button onClick={() => pararPeriodo(ref)} className="rounded-md bg-rose-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-rose-600">
+            Parou hoje
+          </button>
+          {ontem >= atual.inicio && (
+            <button onClick={() => pararPeriodo(ontem)} className="rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">
+              Parou ontem
+            </button>
+          )}
+          <button onClick={() => setForm({ inicio: atual.inicio, fim: '', antes: atual })} className="rounded-md px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-100">
+            Outro dia / editar
+          </button>
+        </div>
+      );
+    }
+    return (
+      <button onClick={() => setForm({ inicio: ref, fim: '', antes: null })} className="rounded-md bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-600">
+        🩸 Registrar menstruação
+      </button>
+    );
+  }
+
+  const erro = !form.inicio
+    ? 'Informe quando começou.'
+    : form.inicio > ref
+      ? 'O início não pode ser no futuro.'
+      : form.fim && form.fim < form.inicio
+        ? 'O fim não pode ser antes do início.'
+        : form.fim && form.fim > ref
+          ? 'O fim não pode ser no futuro: se ainda não parou, deixe em branco.'
+          : form.fim && diffDays(form.fim, form.inicio) > 14
+            ? 'Mais de 15 dias? Confira as datas.'
+            : null;
+  const salvar = (e) => {
+    e.preventDefault();
+    if (erro) return;
+    salvarPeriodo({ inicio: form.inicio, fim: form.fim || null, antes: form.antes });
+    setForm(null);
+  };
+  const dur = form.inicio && form.fim && form.fim >= form.inicio ? diffDays(form.fim, form.inicio) + 1 : null;
+
+  return (
+    <form onSubmit={salvar} className="space-y-3 rounded-xl bg-rose-50 p-4 ring-1 ring-rose-200">
+      <div className="text-sm font-bold text-rose-900">🩸 {form.antes ? 'Editar menstruação' : 'Registrar menstruação'}</div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="space-y-1">
+          <span className="block text-xs font-semibold text-rose-900">Começou em</span>
+          <input type="date" max={ref} className="rounded-xl border border-rose-200 bg-white px-3 py-2" value={form.inicio} onChange={(e) => set('inicio')(e.target.value)} />
+        </label>
+        <label className="space-y-1">
+          <span className="block text-xs font-semibold text-rose-900">Parou em</span>
+          <input type="date" max={ref} min={form.inicio} className="rounded-xl border border-rose-200 bg-white px-3 py-2" value={form.fim} onChange={(e) => set('fim')(e.target.value)} />
+        </label>
+        <label className="flex items-center gap-2 pb-2 text-sm text-rose-900">
+          <input type="checkbox" checked={!form.fim} onChange={(e) => setForm((f) => ({ ...f, fim: e.target.checked ? '' : f.inicio }))} />
+          Ainda estou menstruada
+        </label>
+      </div>
+      <p className="text-xs text-rose-800">
+        {erro
+          ? erro
+          : dur
+            ? `${ddmm(form.inicio)} a ${ddmm(form.fim)}: ${dur} ${dur === 1 ? 'dia' : 'dias'}. Depois, se quiser, ajuste o fluxo de cada dia no calendário.`
+            : `Começou ${ddmm(form.inicio)} e ainda não parou: a central conta os dias e, quando parar, é só tocar em "Parou hoje".`}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button disabled={!!erro} className="rounded-md bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-600 disabled:opacity-40">
+          Salvar
+        </button>
+        <button type="button" onClick={() => setForm(null)} className="rounded-md px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-white">
+          Cancelar
+        </button>
+        {form.antes && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!confirm(`Apagar a menstruação de ${ddmm(form.antes.inicio)} a ${ddmm(form.antes.fim)}?`)) return;
+              apagarPeriodo(form.antes);
+              setForm(null);
+            }}
+            className="ml-auto rounded-md px-3 py-2 text-sm font-semibold text-slate-400 hover:text-rose-600"
+          >
+            Apagar
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function PainelDia({ dia, r, editar }) {
   const { state, setMenstruacao, toggleSintoma } = useStore();
   const ciclo = state.ciclo || {};
-  const fluxo = (ciclo.dias || {})[dia] || null;
-  const sintomas = (ciclo.sintomas || {})[dia] || [];
   const ref = today();
+  const periodo = periodoDoDia(r.ms, dia);
+  const fluxo = periodo ? diasMenstruados(ciclo, ref)[dia] || 'medio' : null;
+  const sintomas = (ciclo.sintomas || {})[dia] || [];
   return (
     <div className="space-y-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
       <div className="font-semibold text-ink">
@@ -417,16 +528,32 @@ function PainelDia({ dia }) {
       </div>
       <div className="space-y-1.5">
         <div className="text-xs font-semibold uppercase tracking-wide text-rose-600">Menstruação</div>
-        <div className="flex flex-wrap gap-1.5">
-          <button onClick={() => setMenstruacao(dia, null)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${!fluxo ? 'bg-slate-700 text-white ring-slate-700' : 'bg-white text-slate-600 ring-slate-200'}`}>
-            Não
+        {periodo ? (
+          <>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-rose-900">
+              <span>
+                🩸 {periodo.emAndamento ? `Desde ${ddmm(periodo.inicio)} (ainda não parou)` : `De ${ddmm(periodo.inicio)} a ${ddmm(periodo.fim)}`} · dia {diffDays(dia, periodo.inicio) + 1}
+              </span>
+              <button onClick={() => editar({ inicio: periodo.inicio, fim: periodo.emAndamento ? '' : periodo.fim, antes: periodo })} className="rounded-md px-2 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-white">
+                Editar datas
+              </button>
+            </div>
+            <div className="text-xs text-slate-500">Fluxo neste dia:</div>
+            <div className="flex flex-wrap gap-1.5">
+              {FLUXOS.map(([v, l]) => (
+                <button key={v} onClick={() => setMenstruacao(dia, v)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${fluxo === v ? 'bg-rose-500 text-white ring-rose-500' : 'bg-white text-rose-700 ring-rose-200'}`}>
+                  {'💧'.repeat(FLUXOS.findIndex((f) => f[0] === v) + 1)} {l}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : dia <= ref ? (
+          <button onClick={() => editar({ inicio: dia, fim: '', antes: null })} className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
+            🩸 Começou neste dia
           </button>
-          {FLUXOS.map(([v, l]) => (
-            <button key={v} onClick={() => setMenstruacao(dia, v)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${fluxo === v ? 'bg-rose-500 text-white ring-rose-500' : 'bg-white text-rose-700 ring-rose-200'}`}>
-              {'💧'.repeat(FLUXOS.findIndex((f) => f[0] === v) + 1)} {l}
-            </button>
-          ))}
-        </div>
+        ) : (
+          <p className="text-sm text-slate-500">Dia futuro.</p>
+        )}
       </div>
       <div className="space-y-1.5">
         <div className="text-xs font-semibold uppercase tracking-wide text-violet-700">Como você está</div>
