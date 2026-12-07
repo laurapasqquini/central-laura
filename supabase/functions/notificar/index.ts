@@ -72,6 +72,9 @@ Deno.serve(async (req) => {
       const msg = r.agenda?.[date]?.[slot];
       if (msg) total += await enviar(r.user_id, { ...msg, tag: `${date}-${slot}` });
     }
+    // remédios: um aviso no horário de cada dose (o app tira da agenda quando ela dá o check)
+    const rem = body.auto ? r.agenda?.remedios?.[date]?.[quarto] : null;
+    if (rem) total += await enviar(r.user_id, { ...rem, tag: `${date}-remedio-${quarto}` });
   }
   return json({ date, quarto, total });
 });

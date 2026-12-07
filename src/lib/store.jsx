@@ -1027,11 +1027,12 @@ export function StoreProvider({ user, children }) {
       addRemedio: (r) => setState((s) => ({ ...s, remedios: [...(s.remedios || []), { id: uid(), ativo: true, inicio: today(), ...r }] })),
       updateRemedio: (id, patch) => setState((s) => ({ ...s, remedios: (s.remedios || []).map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
       deleteRemedio: (id) => setState((s) => ({ ...s, remedios: (s.remedios || []).filter((r) => r.id !== id) })),
-      tomarRemedio: (date, id, hora) =>
+      // chave: 'AAAA-MM-DD|id' ou 'AAAA-MM-DD|id@HH:MM' (ver chaveTomado em saude.js)
+      tomarRemedio: (chave, hora) =>
         setState((s) => {
           const t = { ...(s.remediosTomados || {}) };
-          if (hora) t[`${date}|${id}`] = hora;
-          else delete t[`${date}|${id}`];
+          if (hora) t[chave] = hora;
+          else delete t[chave];
           return { ...s, remediosTomados: t };
         }),
       setMenstruacao: (date, fluxo) =>

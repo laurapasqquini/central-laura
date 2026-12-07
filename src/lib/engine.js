@@ -1,3 +1,4 @@
+import { remediosDoDia } from './saude.js';
 import { marcosDoDia, rotinasDoDia } from '../data/calendarios';
 import { gerarCampanhas, statusCampanha } from '../data/campanhas';
 import { FERIADOS } from '../data/feriados';
@@ -386,7 +387,33 @@ export function buildAgenda(state, ref = today()) {
 
     if (Object.keys(slots).length) agenda[date] = slots;
   }
+  agenda.remedios = agendaRemedios(state, ref);
   return agenda;
+}
+
+// Remédios: um aviso em cada horário de dose (todos os dias, inclusive fim de semana), até ela dar o check.
+// O Supabase confere de 15 em 15 min, então o horário vai arredondado pra baixo (06:10 → 06:00).
+// Formato: { 'AAAA-MM-DD': { 'HH:MM': { title, body } } }
+export function agendaRemedios(state, ref = today()) {
+  const out = {};
+  if ((state.notif || {}).remedios === false) return out;
+  for (let i = 0; i < 14; i++) {
+    const date = addDays(ref, i);
+    const porHora = {};
+    for (const r of remediosDoDia(state, date)) {
+      if (!r.hora || r.tomado) continue;
+      const [h, m] = r.hora.split(':');
+      const q = `${h}:${String(Math.floor(Number(m) / 15) * 15).padStart(2, '0')}`;
+      (porHora[q] ||= []).push(r);
+    }
+    for (const [q, rs] of Object.entries(porHora)) {
+      (out[date] ||= {})[q] = {
+        title: `💊 Hora do remédio: ${rs.map((r) => r.nome).join(', ')}`,
+        body: [...rs.map((r) => `${r.nome}${r.dose ? ` · ${r.dose}` : ''}${r.dose_n ? ` (${r.dose_n} dose do dia)` : ''}`), 'Depois de tomar, dá o check na central.'].join('\n'),
+      };
+    }
+  }
+  return out;
 }
 
 // Texto do dia para mandar no WhatsApp da Lolis (ela não acessa a central)

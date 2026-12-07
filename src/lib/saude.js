@@ -3,16 +3,20 @@
 import { addDays, diffDays, weekday, today } from './dates.js';
 
 // ---- Remédios
-// state.remedios = [{ id, nome, dose, horario: 'HH:MM', modo: 'diario' | 'dias' | 'semana', dias: [0-6], vezes, inicio, fim, ativo }]
-// state.remediosTomados = { 'AAAA-MM-DD|id': 'HH:MM' }
-export const chaveTomado = (date, id) => `${date}|${id}`;
+// state.remedios = [{ id, nome, dose, horarios: ['HH:MM', …], modo: 'diario' | 'dias' | 'semana', dias: [0-6], vezes, inicio, fim, ativo }]
+//   (cadastros antigos têm só "horario": um horário)
+// state.remediosTomados = { 'AAAA-MM-DD|id': 'HH:MM' } (1 dose por dia) ou 'AAAA-MM-DD|id@HH:MM' (várias doses no dia)
+export const horariosDe = (r) => (r.horarios?.length ? [...r.horarios].sort() : [r.horario || '']);
+export const chaveTomado = (date, id, hora, r) => (r && horariosDe(r).length > 1 ? `${date}|${id}@${hora}` : `${date}|${id}`);
+// tomou pelo menos uma dose nesse dia
+export const tomouNoDia = (state, r, date) => horariosDe(r).some((h) => (state.remediosTomados || {})[chaveTomado(date, r.id, h, r)]);
 const segundaDa = (date) => addDays(date, -((weekday(date) + 6) % 7));
 
 // quantas vezes já tomou na semana (segunda a domingo) desse dia
 export function tomadosNaSemana(state, r, date) {
   const seg = segundaDa(date);
   let n = 0;
-  for (let i = 0; i < 7; i++) if ((state.remediosTomados || {})[chaveTomado(addDays(seg, i), r.id)]) n++;
+  for (let i = 0; i < 7; i++) if (tomouNoDia(state, r, addDays(seg, i))) n++;
   return n;
 }
 
@@ -23,17 +27,31 @@ export function remedioNoDia(state, r, date) {
   if (r.fim && date > r.fim) return false;
   if (r.modo === 'dias') return (r.dias || []).includes(weekday(date));
   if (r.modo === 'semana') {
-    if ((state.remediosTomados || {})[chaveTomado(date, r.id)]) return true;
+    if (tomouNoDia(state, r, date)) return true;
     return tomadosNaSemana(state, r, date) < (Number(r.vezes) || 1);
   }
   return true; // diário
 }
 
+// uma linha por dose do dia (o antibiótico de 12 em 12h aparece 2 vezes: 06:00 e 18:00)
 export function remediosDoDia(state, date = today()) {
   return (state.remedios || [])
     .filter((r) => remedioNoDia(state, r, date))
-    .map((r) => ({ ...r, tomado: (state.remediosTomados || {})[chaveTomado(date, r.id)] || null }))
-    .sort((a, b) => (a.horario || '99').localeCompare(b.horario || '99'));
+    .flatMap((r) => {
+      const hs = horariosDe(r);
+      return hs.map((h, i) => {
+        const chave = chaveTomado(date, r.id, h, r);
+        return { ...r, hora: h, dose_n: hs.length > 1 ? `${i + 1}ª de ${hs.length}` : '', chave, tomado: (state.remediosTomados || {})[chave] || null };
+      });
+    })
+    .sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
+}
+
+// "de 12 em 12 horas" a partir do 1º horário: 06:00 → ['06:00', '18:00']
+export function horariosACada(primeiro, horas) {
+  const [h, m] = (primeiro || '08:00').split(':').map(Number);
+  const n = Math.max(1, Math.floor(24 / horas));
+  return Array.from({ length: n }, (_, i) => `${String((h + i * horas) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`).sort();
 }
 
 export const DIAS_LETRA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];

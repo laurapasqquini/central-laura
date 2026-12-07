@@ -6,7 +6,9 @@ import { inputCls } from '../components/ui';
 import {
   remediosDoDia,
   remedioNoDia,
-  chaveTomado,
+  tomouNoDia,
+  horariosDe,
+  horariosACada,
   tomadosNaSemana,
   descreverFrequencia,
   DIAS_LETRA,
@@ -47,9 +49,9 @@ export function RemediosHoje({ compacto }) {
     <div className="space-y-1.5">
       {lista.map((r) => (
         <button
-          key={r.id}
+          key={r.chave}
           type="button"
-          onClick={() => tomarRemedio(ref, r.id, r.tomado ? null : agora())}
+          onClick={() => tomarRemedio(r.chave, r.tomado ? null : agora())}
           className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ring-1 transition ${r.tomado ? 'bg-emerald-50 ring-emerald-200' : 'bg-white ring-slate-200 hover:bg-slate-50'}`}
         >
           <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-sm ${r.tomado ? 'bg-emerald-500 text-white' : 'ring-2 ring-slate-300'}`}>{r.tomado ? '✓' : ''}</span>
@@ -59,7 +61,8 @@ export function RemediosHoje({ compacto }) {
               {r.dose && <span className="font-normal text-slate-500"> · {r.dose}</span>}
             </span>
             <span className="text-xs text-slate-500">
-              {r.tomado ? `tomou às ${r.tomado}` : r.horario ? `às ${r.horario}` : 'hoje'}
+              {r.tomado ? `tomou às ${r.tomado}` : r.hora ? `às ${r.hora}` : 'hoje'}
+              {r.dose_n && ` · ${r.dose_n} dose do dia`}
               {r.modo === 'semana' && ` · ${tomadosNaSemana(state, r, ref)} de ${r.vezes || 1} nesta semana`}
             </span>
           </span>
@@ -69,7 +72,7 @@ export function RemediosHoje({ compacto }) {
   );
 }
 
-const VAZIO = { nome: '', dose: '', horario: '', modo: 'diario', dias: [], vezes: 2, fim: '' };
+const VAZIO = { nome: '', dose: '', horarios: [''], modo: 'diario', dias: [], vezes: 2, fim: '' };
 
 function Remedios() {
   const { state, addRemedio, updateRemedio, deleteRemedio } = useStore();
@@ -81,7 +84,8 @@ function Remedios() {
   const salvar = (e) => {
     e.preventDefault();
     if (!form.nome.trim()) return;
-    const dados = { nome: form.nome.trim(), dose: form.dose.trim(), horario: form.horario, modo: form.modo, dias: form.dias, vezes: Number(form.vezes) || 1, fim: form.fim || null };
+    const horarios = [...new Set(form.horarios.filter(Boolean))].sort();
+    const dados = { nome: form.nome.trim(), dose: form.dose.trim(), horarios, horario: horarios[0] || '', modo: form.modo, dias: form.dias, vezes: Number(form.vezes) || 1, fim: form.fim || null };
     if (form.id) updateRemedio(form.id, dados);
     else addRemedio(dados);
     setForm(null);
@@ -90,7 +94,7 @@ function Remedios() {
   // últimos 7 dias: tomou, esqueceu ou não era dia
   const semana = (r) =>
     Array.from({ length: 7 }, (_, i) => addDays(ref, i - 6)).map((d) => {
-      const tomou = !!(state.remediosTomados || {})[chaveTomado(d, r.id)];
+      const tomou = tomouNoDia(state, r, d);
       const era = r.modo === 'semana' ? tomou : remedioNoDia(state, r, d);
       return { d, st: tomou ? 'ok' : era && d < ref ? 'falta' : d === ref && era ? 'hoje' : 'nada' };
     });
@@ -108,7 +112,7 @@ function Remedios() {
 
       {form && (
         <form onSubmit={salvar} className="space-y-3 rounded-lg bg-violet-50/60 p-3 ring-1 ring-violet-100">
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             <label className="space-y-1 sm:col-span-1">
               <span className="text-xs font-semibold text-slate-600">Remédio</span>
               <input autoFocus className={inputCls} value={form.nome} onChange={(e) => set('nome')(e.target.value)} placeholder="Nome do remédio" />
@@ -117,10 +121,32 @@ function Remedios() {
               <span className="text-xs font-semibold text-slate-600">Dose (opcional)</span>
               <input className={inputCls} value={form.dose} onChange={(e) => set('dose')(e.target.value)} placeholder="ex.: 20 mg, 1 comprimido" />
             </label>
-            <label className="space-y-1">
-              <span className="text-xs font-semibold text-slate-600">Horário (opcional)</span>
-              <input type="time" className={inputCls} value={form.horario} onChange={(e) => set('horario')(e.target.value)} />
-            </label>
+          </div>
+          <div className="space-y-2">
+            <span className="text-xs font-semibold text-slate-600">Horários (pra notificação; opcional)</span>
+            <div className="flex flex-wrap items-center gap-2">
+              {form.horarios.map((h, i) => (
+                <span key={i} className="flex items-center gap-1">
+                  <input type="time" className="rounded-xl border border-slate-200 bg-white px-3 py-1.5" value={h} onChange={(e) => set('horarios')(form.horarios.map((x, j) => (j === i ? e.target.value : x)))} />
+                  {form.horarios.length > 1 && (
+                    <button type="button" onClick={() => set('horarios')(form.horarios.filter((_, j) => j !== i))} className="px-1 text-slate-400 hover:text-rose-600" aria-label="Tirar horário">
+                      ✕
+                    </button>
+                  )}
+                </span>
+              ))}
+              <button type="button" onClick={() => set('horarios')([...form.horarios, ''])} className="rounded-full px-3 py-1.5 text-sm font-semibold text-violet-700 ring-1 ring-violet-200 hover:bg-white">
+                + horário
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+              De quantas em quantas horas? (a partir do 1º horário)
+              {[24, 12, 8, 6].map((n) => (
+                <button key={n} type="button" onClick={() => set('horarios')(horariosACada(form.horarios[0], n))} className="rounded-full bg-white px-2.5 py-1 font-semibold text-violet-700 ring-1 ring-violet-200 hover:bg-violet-50">
+                  {n === 24 ? '1x ao dia' : `${n} em ${n}h`}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="space-y-2">
             <span className="text-xs font-semibold text-slate-600">Quando tomar</span>
@@ -186,7 +212,7 @@ function Remedios() {
                 </div>
                 <div className="text-xs text-slate-500">
                   {descreverFrequencia(r)}
-                  {r.horario && ` · ${r.horario}`}
+                  {horariosDe(r)[0] && ` · ${horariosDe(r).join(' e ')}`}
                   {r.fim && ` · até ${fmtCurto(r.fim)}`}
                   {r.ativo === false && ' · pausado'}
                 </div>
@@ -197,7 +223,7 @@ function Remedios() {
                 ))}
               </div>
               <div className="flex gap-1 text-xs font-semibold">
-                <button onClick={() => setForm({ ...VAZIO, ...r, dose: r.dose || '', horario: r.horario || '', dias: r.dias || [], fim: r.fim || '' })} className="rounded-md px-2 py-1 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
+                <button onClick={() => setForm({ ...VAZIO, ...r, dose: r.dose || '', horarios: horariosDe(r), dias: r.dias || [], fim: r.fim || '' })} className="rounded-md px-2 py-1 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
                   Editar
                 </button>
                 <button onClick={() => updateRemedio(r.id, { ativo: r.ativo === false })} className="rounded-md px-2 py-1 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
@@ -211,7 +237,7 @@ function Remedios() {
           ))}
         </div>
       ) : (
-        !form && <p className="text-sm text-slate-500">Cadastre cada remédio uma vez (horário e dias) e ele aparece pra você dar check aqui e no Início.</p>
+        !form && <p className="text-sm text-slate-500">Cadastre cada remédio uma vez (horários e dias) e ele aparece pra você dar check aqui e no Início.</p>
       )}
     </section>
   );
