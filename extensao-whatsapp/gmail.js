@@ -42,12 +42,22 @@ const BUSCA = 'from:nubank has:attachment newer_than:70d';
   let enviados = 0;
   for (const id of conversas) {
     location.hash = `#all/${id}`;
+    // espera ESTA conversa aparecer (a anterior continua no DOM por um tempo, com os anexos dela)
+    const aberta = await ate(() => [...document.querySelectorAll(`h2[data-legacy-thread-id="${id}"]`)].find((h) => h.offsetParent), 15000);
+    if (!aberta) continue;
+    await espera(800);
+    // mensagens antigas da conversa vêm fechadas e os anexos delas não aparecem: abre todas
+    const expandir = [...document.querySelectorAll('[aria-label="Expandir todos"], [aria-label="Expand all"]')].find((e) => e.offsetParent);
+    if (expandir) {
+      expandir.click();
+      await espera(2500);
+    }
     const links = await ate(() => {
-      const l = document.querySelectorAll('a[href*="view=att"]');
+      const l = [...document.querySelectorAll('a[href*="view=att"]')].filter((x) => x.offsetParent);
       return l.length ? l : null;
-    }, 15000);
+    }, 10000);
     if (!links) continue; // conversa sem anexo visível: segue para a próxima
-    for (const a of [...new Set([...links].map((x) => x.href))]) {
+    for (const a of [...new Set(links.map((x) => x.href))]) {
       try {
         const r = await fetch(a, { credentials: 'include' });
         const nome = decodeURIComponent(((r.headers.get('content-disposition') || '').match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i) || [])[1] || '');

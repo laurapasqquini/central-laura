@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Central da Lau",
-  "version": "1.50",
+  "version": "1.51",
   "description": "Botão ➕ Central no WhatsApp Web, números do RANKEN Hub e extratos do Nubank (Gmail) direto na Central da Lau.",
   "permissions": [
     "storage",
