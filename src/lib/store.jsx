@@ -8,7 +8,7 @@ import { buildAgenda, dadosPaginaLolis, postsSorteio, brindesDoDia, ID_LEMBRETES
 import { apagarAnexos, linksAnexos } from './anexos';
 import { INDICADORES_PADRAO } from './chefes';
 import { CALENDARIOS } from '../data/calendarios';
-import { jaExiste, chaveDe } from './financas';
+import { jaExiste, chaveDe, lerCSV } from './financas';
 import { aplicarHubLaura } from './hubLaura.js';
 import { planoInicial } from './plano';
 import { mensagemParcela2, pagaEmDuas, dataFechamento } from './gralha';
@@ -450,6 +450,28 @@ function recorrente(ped, data) {
   return { id: uid(), title: `Oferecer de novo: ${ped.cliente} (fechou em ${m}/${y}, turma do ano seguinte?)`, area: 'gralha', who: 'laura', urgent: false, due: addDays(data, 330), done: false, createdAt: data, postponed: 0, notes: 'Quem fechou no ano passado costuma ter a turma seguinte com a mesma necessidade. Procure o contato e mande um oi com o catálogo novo.', pedidoRecorrente: ped.id };
 }
 
+// Junta movimentações de um extrato ao Financeiro (sem duplicar). Usada pelo 📎 Anexar e pelos extratos que chegam do e-mail.
+function mesclarFinancas(s, itens, nome, periodo, saldo) {
+  const fin = { transacoes: {}, regras: {}, meuNome: '', periodosPicpay: [], ...(s.financas || {}) };
+  // saldo final do PDF da conta: fica o mais recente
+  if (saldo && (!fin.saldoConta || saldo.em >= fin.saldoConta.em)) fin.saldoConta = saldo;
+  const transacoes = { ...fin.transacoes };
+  for (const t of itens) if (!jaExiste(t, transacoes)) transacoes[t.id] = t;
+  // lançamento rápido ("gastei 45 ifood") que agora chegou no extrato: mesmo valor, até 3 dias de diferença → sai o rápido
+  const dias = (a, b) => Math.abs(new Date(`${a}T12:00`) - new Date(`${b}T12:00`)) / 864e5;
+  for (const r of Object.values(transacoes).filter((x) => x.rapido)) {
+    const igual = itens.find((t) => !t.usado && Math.abs(t.valor - r.valor) < 0.01 && dias(t.data, r.data) <= 3);
+    if (igual) {
+      igual.usado = true;
+      delete transacoes[r.id];
+    }
+  }
+  for (const t of itens) delete t.usado;
+  // períodos cobertos pelo extrato do PicPay (o Pix Nubank ↔ PicPay deixa de contar como guardado)
+  const periodosPicpay = periodo ? [...(fin.periodosPicpay || []).filter((p) => !(p.de === periodo.de && p.ate === periodo.ate)), periodo] : fin.periodosPicpay || [];
+  return { ...s, financas: { ...fin, transacoes, periodosPicpay, meuNome: fin.meuNome || nome || '' } };
+}
+
 const Ctx = createContext(null);
 
 // Textos das notificações vão numa coluna à parte; se falhar, os dados continuam salvos.
@@ -805,6 +827,14 @@ export function StoreProvider({ user, children }) {
             s = { ...s, seisZero: { dia: d.dia, ganhadores: d.ganhadores }, seisZeroVistos: vistos };
           }
         }
+        // extratos que chegaram por fora (ex.: CSV da fatura do Nubank puxado do Gmail): entram no Financeiro
+        for (const r of rows.filter((x) => x.conta === 'extrato')) {
+          try {
+            s = mesclarFinancas(s, lerCSV(r.texto), '', null, null);
+          } catch {
+            /* CSV que não é do Nubank/PicPay: ignora */
+          }
+        }
         // telefones das cobranças Pix (achados em Cadastros do Hub): { "Nome da atleta": "5544999999999" }
         for (const r of rows.filter((x) => x.conta === 'telefones')) {
           let mapa = null;
@@ -827,7 +857,7 @@ export function StoreProvider({ user, children }) {
         }
         const ja = new Set(s.tasks.map((t) => t.entradaId).filter(Boolean));
         const novas = rows
-          .filter((r) => !['numeros', 'ganhadores', 'programacao', 'hub-lolis', 'hub-laura', 'telefones', 'seiszero', 'pix', 'whatsapp', 'expansao', 'pagantes', 'inadimplentes'].includes(r.conta) && !ja.has(r.id))
+          .filter((r) => !['numeros', 'ganhadores', 'programacao', 'hub-lolis', 'hub-laura', 'telefones', 'seiszero', 'pix', 'whatsapp', 'expansao', 'pagantes', 'inadimplentes', 'extrato'].includes(r.conta) && !ja.has(r.id))
           .map((r) => {
             const curto = r.texto.replace(/\s+/g, ' ').trim();
             return {
@@ -1274,27 +1304,7 @@ export function StoreProvider({ user, children }) {
       addConta: (c) => setState((s) => ({ ...s, contas: [...(s.contas || []), { id: uid(), ativo: true, ...c }] })),
 
       // Financeiro pessoal (extratos do Nubank e lançamentos à mão)
-      importarFinancas: (itens, nome, periodo, saldo) =>
-        setState((s) => {
-          const fin = { transacoes: {}, regras: {}, meuNome: '', periodosPicpay: [], ...(s.financas || {}) };
-          // saldo final do PDF da conta: fica o mais recente
-          if (saldo && (!fin.saldoConta || saldo.em >= fin.saldoConta.em)) fin.saldoConta = saldo;
-          const transacoes = { ...fin.transacoes };
-          for (const t of itens) if (!jaExiste(t, transacoes)) transacoes[t.id] = t;
-          // lançamento rápido ("gastei 45 ifood") que agora chegou no extrato: mesmo valor, até 3 dias de diferença → sai o rápido
-          const dias = (a, b) => Math.abs(new Date(`${a}T12:00`) - new Date(`${b}T12:00`)) / 864e5;
-          for (const r of Object.values(transacoes).filter((x) => x.rapido)) {
-            const igual = itens.find((t) => !t.usado && Math.abs(t.valor - r.valor) < 0.01 && dias(t.data, r.data) <= 3);
-            if (igual) {
-              igual.usado = true;
-              delete transacoes[r.id];
-            }
-          }
-          for (const t of itens) delete t.usado;
-          // períodos cobertos pelo extrato do PicPay (o Pix Nubank ↔ PicPay deixa de contar como guardado)
-          const periodosPicpay = periodo ? [...(fin.periodosPicpay || []).filter((p) => !(p.de === periodo.de && p.ate === periodo.ate)), periodo] : fin.periodosPicpay || [];
-          return { ...s, financas: { ...fin, transacoes, periodosPicpay, meuNome: fin.meuNome || nome || '' } };
-        }),
+      importarFinancas: (itens, nome, periodo, saldo) => setState((s) => mesclarFinancas(s, itens, nome, periodo, saldo)),
       // saldo de hoje de cada lugar guardado (à mão, ou pelo extrato de custódia do Nubank: { lugar, valor, liquido, em })
       setSaldoGuardado: (lugar, valor, extra = {}) =>
         setState((s) => {
