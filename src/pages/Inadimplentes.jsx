@@ -241,7 +241,7 @@ function Pessoa({ x, cor, msg, sit, bloqueio, urgente, aberta, onAlternar }) {
         <div role="button" tabIndex={0} onClick={onAlternar} onKeyDown={(e) => e.key === 'Enter' && onAlternar()} className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 hover:bg-slate-50">
           <div className="min-w-[200px] flex-1">
             <div className="text-[15px] font-semibold text-ink">{x.nome || 'Sem nome'}</div>
-            <div className="mt-0.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+            <div className="mt-0.5 flex flex-wrap gap-1.5 text-xs font-semibold">
               <span className={`rounded px-1.5 py-0.5 ${n <= 1 ? 'bg-slate-100 text-slate-600' : 'bg-sky-50 text-sky-800 ring-1 ring-sky-200'}`}>{etapa}</span>
               {bloqueio && <span className={`rounded px-1.5 py-0.5 ${urgente ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'}`}>{urgente ? '⏰ mande hoje · ' : ''}bloqueia {quandoBloqueia(bloqueio, ref)}</span>}
               {sit.virouBloqueado && <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-800 ring-1 ring-red-200">foi bloqueado depois do último contato</span>}

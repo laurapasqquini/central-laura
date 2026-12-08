@@ -115,9 +115,9 @@ export default function AcompanhamentoLolis() {
             return (
               <Cartao key={c.id} titulo={c.titulo} porque={c.porque} mensagem={c.mensagem} tipo={c.tipo} cor="red">
                 {r?.tarefa ? (
-                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">virou tarefa sua em {fmtCurto(r.tarefa)}</span>
+                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">virou tarefa sua em {fmtCurto(r.tarefa)}</span>
                 ) : n > 0 ? (
-                  <span className="text-[11px] font-semibold text-slate-400">
+                  <span className="text-xs font-semibold text-slate-400">
                     na lista há {n} dia{n > 1 ? 's' : ''} útil{n > 1 ? 'eis' : ''} · vira tarefa sua com {metas.diasEscalar}
                   </span>
                 ) : null}
@@ -256,7 +256,7 @@ function Semana({ dias, sem, metas, sexta }) {
             <li key={p}>{p}</li>
           ))}
         </ol>
-        <p className="text-[11px] text-slate-400">Meta da semana: {metas.horasDia}h por dia trabalhado e os telefones da meta de cada dia.</p>
+        <p className="text-xs text-slate-400">Meta da semana: {metas.horasDia}h por dia trabalhado e os telefones da meta de cada dia.</p>
       </div>
     </Bloco>
   );
@@ -273,7 +273,7 @@ function Metas({ meta, expansao }) {
     <label className="block space-y-1">
       <span className="text-xs font-semibold text-slate-600">{rotulo}</span>
       <input type="number" inputMode="numeric" className={inputCls} value={m[k] ?? ''} placeholder={String(k === 'telefonesDia' ? `automático: ${auto}` : METAS_PADRAO[k])} onChange={(e) => setLolisMetas({ [k]: e.target.value === '' ? '' : Number(e.target.value) })} {...props} />
-      <span className="block text-[11px] text-slate-400">{dica}</span>
+      <span className="block text-xs text-slate-400">{dica}</span>
     </label>
   );
   return (
@@ -314,9 +314,9 @@ function Bloco({ titulo, tom, count, dica, children }) {
 
 const Num = ({ rotulo, valor, sub, ok, alerta }) => (
   <div className={`rounded-lg p-3 ring-1 ${ok ? 'bg-emerald-50/60 ring-emerald-200' : alerta ? 'bg-red-50/60 ring-red-200' : 'bg-slate-50 ring-slate-200'}`}>
-    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{rotulo}</div>
+    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{rotulo}</div>
     <div className={`text-lg font-bold ${ok ? 'text-emerald-700' : alerta ? 'text-red-700' : 'text-ink'}`}>{valor}</div>
-    {sub && <div className="text-[11px] text-slate-500">{sub}</div>}
+    {sub && <div className="text-xs text-slate-500">{sub}</div>}
   </div>
 );
 
@@ -346,7 +346,7 @@ function Cartao({ titulo, porque, mensagem, cor, children }) {
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Copiar texto={texto} />
           {mudou && (
-            <button onClick={() => setTexto(mensagem)} className="text-[11px] font-semibold text-slate-400 hover:text-slate-600">
+            <button onClick={() => setTexto(mensagem)} className="text-xs font-semibold text-slate-400 hover:text-slate-600">
               desfazer
             </button>
           )}
@@ -378,7 +378,7 @@ function Modelos() {
               )}
             </span>
             <textarea rows={2} className={inputCls} value={editados[tipo] ?? m.texto} onChange={(e) => setLolisModelo(tipo, e.target.value)} />
-            <span className="block text-[11px] text-slate-400">
+            <span className="block text-xs text-slate-400">
               {Object.entries(m.vars).map(([k, d], i) => (
                 <span key={k}>
                   {i > 0 && ' · '}

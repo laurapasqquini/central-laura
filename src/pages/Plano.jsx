@@ -82,7 +82,7 @@ function Norte() {
             <span key={m} title={`Meta ${nomeMes(m)}: ${num(prev.meses[m].pagantes)}`} className="absolute top-[-3px] h-[18px] w-px bg-slate-400" style={{ left: `${pct(prev.meses[m].pagantes)}%` }} />
           ))}
         </div>
-        <div className="flex justify-between text-[11px] text-slate-500">
+        <div className="flex justify-between text-xs text-slate-500">
           <span>{num(de)} ({nomeMes(primeiro)}, base da previsão)</span>
           <span>{num(ate)} ({nomeMes(ultimo)})</span>
         </div>
@@ -103,7 +103,7 @@ const diferenca = (d) => (d === 0 ? 'no alvo' : d > 0 ? `+${num(d)} acima` : `${
 function Numero({ rotulo, valor, detalhe, destaque }) {
   return (
     <div className={`rounded-lg p-3 ${destaque ? 'bg-emerald-50 ring-1 ring-emerald-100' : 'bg-slate-50'}`}>
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{rotulo}</div>
+      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{rotulo}</div>
       <div className="text-2xl font-semibold tracking-tight text-ink">{valor}</div>
       {detalhe && <div className="text-xs text-slate-500">{detalhe}</div>}
     </div>
@@ -116,7 +116,7 @@ function TabelaMeses({ prev, real }) {
     <div className="-mx-1 overflow-x-auto px-1">
       <table className="w-full min-w-[520px] text-sm">
         <thead>
-          <tr className="text-left text-[11px] uppercase tracking-wide text-slate-500">
+          <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
             <th className="py-1 font-semibold" />
             {meses.map((m) => (
               <th key={m} className="py-1 text-right font-semibold">{nomeMes(m)}</th>
@@ -224,7 +224,7 @@ function NumerosPrevisao() {
             <div className="-mx-1 overflow-x-auto px-1">
               <table className="text-sm">
                 <thead>
-                  <tr className="text-[11px] uppercase tracking-wide text-slate-500">
+                  <tr className="text-xs uppercase tracking-wide text-slate-500">
                     <th className="pr-3 text-left font-semibold" />
                     {meses.map((m) => (
                       <th key={m} className="px-1 font-semibold">{nomeMes(m)}</th>
@@ -252,7 +252,7 @@ function NumerosPrevisao() {
             <div className="-mx-1 overflow-x-auto px-1">
               <table className="text-sm">
                 <thead>
-                  <tr className="text-[11px] uppercase tracking-wide text-slate-500">
+                  <tr className="text-xs uppercase tracking-wide text-slate-500">
                     <th className="pr-3 text-left font-semibold">Praça</th>
                     <th className="px-1 font-semibold">Opera</th>
                     {mesesPracas.map((m) => (
@@ -323,7 +323,7 @@ function LinhaDoTempo() {
           {FASES.map((f) => (
             <div key={f.id} className={`rounded-lg px-3 py-2 ${f.id === fase.id ? 'bg-ink text-white' : 'bg-slate-50 text-slate-600'}`}>
               <div className="text-sm font-semibold">{f.nome}</div>
-              <div className={`text-[11px] ${f.id === fase.id ? 'text-slate-300' : 'text-slate-400'}`}>{fmtCurto(f.de).slice(5)} → {fmtCurto(f.ate).slice(5)}</div>
+              <div className={`text-xs ${f.id === fase.id ? 'text-slate-300' : 'text-slate-400'}`}>{fmtCurto(f.de).slice(5)} → {fmtCurto(f.ate).slice(5)}</div>
             </div>
           ))}
         </div>

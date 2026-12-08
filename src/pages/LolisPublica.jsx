@@ -325,7 +325,7 @@ function Puxadas({ itens, feitos, marcas, marcar, devolver }) {
               {exp && t.ate && <div className="text-xs text-slate-500">{resumoExpansao(t)}</div>}
               <Nota marca={marcas[t.key]} />
               <ComoFazer texto={t.detalhe} />
-              {exp && !feito && <p className="mt-0.5 text-[11px] text-slate-400">Ao terminar a cidade, conclua também no Hub (Atividades).</p>}
+              {exp && !feito && <p className="mt-0.5 text-xs text-slate-400">Ao terminar a cidade, conclua também no Hub (Atividades).</p>}
             </div>
             {!feito && (
               <button onClick={() => devolver(t.key)} className="shrink-0 text-xs text-slate-400 hover:text-slate-600" title="Devolver para o Acabou? Puxa daqui">
@@ -520,7 +520,7 @@ function Dia({ dia, andamento, banco, adiantar, expansao, token, conhecidas = []
                           <Marca feito={feitos.includes(g.key)} marca={marcas[g.key]} onClick={() => marcar(g.key)} />
                           <span className="min-w-0 flex-1 text-sm text-slate-800">
                             <b>{g.nome}</b> <span className="text-slate-500">(R{g.rodada}) · classe {g.classe}{g.lancado ? ` · lançado ${g.lancado}` : ''}</span>
-                            {g.brinde && <span className="ml-1 rounded-full bg-slate-100 px-1.5 text-[11px] font-bold text-slate-500">🎁 brinde já marcado no Hub</span>}
+                            {g.brinde && <span className="ml-1 rounded-full bg-slate-100 px-1.5 text-xs font-bold text-slate-500">🎁 brinde já marcado no Hub</span>}
                             {g.jaSaiu && (
                               <span className="mt-1 block rounded-lg bg-red-50 px-2 py-1 text-xs font-bold text-red-700">
                                 ⚠️ Já saiu na arte de {fmtCurto(g.jaSaiu)}: não vai de novo na arte. Marque o 📷 no Hub (Torneios › 6x0 6x0).
@@ -784,7 +784,7 @@ function Lembretes({ t, lembretes, feito, feitos, marcas, marcar }) {
   return (
     <div className={`space-y-2 rounded-xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-slate-200/70 ${feito && !aberto ? 'opacity-50' : ''}`}>
       <button onClick={() => setAberto(!aberto)} className="flex w-full items-center gap-3 text-left">
-        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] text-white ${feito ? 'bg-emerald-500' : 'border-2 border-slate-300'}`}>{feito ? '✓' : ''}</span>
+        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs text-white ${feito ? 'bg-emerald-500' : 'border-2 border-slate-300'}`}>{feito ? '✓' : ''}</span>
         <span className={`flex-1 text-[15px] ${feito ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{t.titulo}</span>
         <span className="shrink-0 text-xs font-semibold text-slate-500">
           {ok} de {lembretes.length} {aberto ? '▲' : '▼'}
@@ -914,7 +914,7 @@ function Marca({ feito, marca, onClick }) {
     <button
       onClick={onClick}
       aria-label={feito || nao ? 'Desmarcar' : 'Marcar'}
-      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 text-[11px] text-white ${feito ? 'border-transparent bg-emerald-500' : nao ? 'border-transparent bg-red-500' : 'border-slate-300 bg-white'}`}
+      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 text-xs text-white ${feito ? 'border-transparent bg-emerald-500' : nao ? 'border-transparent bg-red-500' : 'border-slate-300 bg-white'}`}
     >
       {feito ? '✓' : nao ? '✕' : ''}
     </button>

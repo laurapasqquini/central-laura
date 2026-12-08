@@ -279,7 +279,7 @@ const Linha = ({ feito, titulo, marca }) => {
   const nao = marca?.status === 'nao';
   return (
     <div className={`flex items-start gap-2 rounded-lg px-1 py-1 text-sm ${feito ? 'text-slate-400' : 'text-slate-700'}`}>
-      <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] text-white ${feito ? 'bg-emerald-500' : nao ? 'bg-red-500' : 'border-2 border-slate-300'}`}>{feito ? '✓' : nao ? '✕' : ''}</span>
+      <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs text-white ${feito ? 'bg-emerald-500' : nao ? 'bg-red-500' : 'border-2 border-slate-300'}`}>{feito ? '✓' : nao ? '✕' : ''}</span>
       <span className="min-w-0">
         <span className={feito ? 'line-through' : ''}>{titulo}</span>
         {(nao || marca?.nota) && (
@@ -402,7 +402,7 @@ function ContatosApoiadores() {
             <div key={k} className="grid gap-2 rounded-xl bg-slate-50 p-2 sm:grid-cols-[minmax(0,1fr)_8rem_10rem] sm:items-center">
               <div className="min-w-0 text-sm font-semibold text-slate-800">
                 {x.nome}
-                {tr[k] && <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800">trocado</span>}
+                {tr[k] && <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-xs font-bold text-amber-800">trocado</span>}
               </div>
               <input className={inputCls} placeholder={x.contato || 'nome do contato'} value={tr[k]?.contato || ''} onChange={(e) => setContatoApoiador(k, { contato: e.target.value })} />
               <input className={inputCls} inputMode="tel" placeholder={x.telefone || 'telefone'} value={tr[k]?.telefone || ''} onChange={(e) => setContatoApoiador(k, { telefone: e.target.value })} />

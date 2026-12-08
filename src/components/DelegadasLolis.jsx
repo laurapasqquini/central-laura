@@ -113,15 +113,15 @@ function Linha({ x, recado, onEdit, onDesfazer }) {
     <div className="flex items-start gap-2">
       <button onClick={onEdit} className="min-w-0 flex-1 text-left">
         <span className={`block text-sm ${x.tipo === 'feita' ? 'text-slate-400 line-through' : 'text-slate-800'}`}>{x.titulo}</span>
-        <span className="block text-[11px] text-slate-400">
+        <span className="block text-xs text-slate-400">
           {detalhe} · {x.origem === 'Lolis' ? 'criada pela Lolis' : x.origem === 'Hub' ? 'veio do Hub' : 'pela central'}
         </span>
         {x.nota && <span className={`block text-xs ${x.tipo === 'nao' ? 'text-red-600' : 'text-slate-500'}`}>"{x.nota}"</span>}
         {x.tipo === 'nao' && !x.nota && <span className="block text-xs text-red-600">sem explicar o porquê</span>}
       </button>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${cor}`}>{nome}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${cor}`}>{nome}</span>
       {x.tipo === 'feita' && (
-        <button onClick={onDesfazer} className="shrink-0 text-[11px] font-semibold text-slate-400 hover:text-amber-700" title="Ela marcou sem ter feito? Volta para em aberto">
+        <button onClick={onDesfazer} className="shrink-0 text-xs font-semibold text-slate-400 hover:text-amber-700" title="Ela marcou sem ter feito? Volta para em aberto">
           desfazer
         </button>
       )}

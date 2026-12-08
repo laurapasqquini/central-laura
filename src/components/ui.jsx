@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { AREAS } from '../lib/engine';
 import { parseQuick } from '../lib/parse';
-import { fmtCurto, relativo, today, addDays } from '../lib/dates';
+import { fmtCurto, relativo, today, addDays, diffDays } from '../lib/dates';
 import { imagensDoEvento } from '../lib/imagens';
 import { subirAnexo, apagarAnexos, linksAnexos } from '../lib/anexos';
 
@@ -12,7 +12,7 @@ export const HUB_URL = 'https://ranken-financeiro.vercel.app/';
 export const semEmoji = (s = '') => s.replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D]|\s)+/u, '');
 
 export const Pill = ({ className = '', children }) => (
-  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${className}`}>{children}</span>
+  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${className}`}>{children}</span>
 );
 
 export const AreaPill = ({ area }) => <Pill className={AREAS[area].soft}>{AREAS[area].label}</Pill>;
@@ -79,7 +79,7 @@ export function ItemRow({ item, showDate = false, onEdit }) {
           {item.kind === 'routine' && item.freq !== 'calendario' && <Pill className="bg-slate-50 text-slate-500 ring-slate-200">Rotina</Pill>}
           {item.project && <Pill className="bg-indigo-50 text-indigo-600 ring-indigo-200">{item.project}</Pill>}
           {(showDate || late) && item.date && (
-            <span className={`text-xs font-medium ${late ? 'text-red-500' : 'text-slate-400'}`}>
+            <span className={`text-xs font-medium ${!late ? 'text-slate-400' : diffDays(today(), item.date) <= 3 ? 'text-amber-600' : 'text-slate-500'}`}>
               {late ? `venceu ${relativo(item.date)}` : fmtCurto(item.date)}
             </span>
           )}
@@ -288,7 +288,7 @@ export function QuickAdd({ defaultArea }) {
         </div>
       )}
       {!text && focado && (
-        <div className="hidden px-2 pb-1 text-[11px] text-slate-400 sm:block">
+        <div className="hidden px-2 pb-1 text-xs text-slate-400 sm:block">
           <b>#ranken #gralha #pessoal</b> escolhe a área · <b>#hub</b> = fazer no Hub · <b>#whats</b> = aba WhatsApp · <b>@lolis</b> delega · <b>!urgente</b> · sem data escrita = hoje · amanhã, sexta, 15/10, em 3 dias · <b>sem data</b> = sem dia · <b>gastei 45 ifood</b> / <b>recebi 300 pix</b> = Financeiro · <b>Shift+Enter</b> desce a linha: o que vem embaixo vira nota
         </div>
       )}
@@ -317,8 +317,13 @@ const FAIXA = {
     trilho: 'bg-white/10', ativa: 'bg-white text-ranken', outra: 'text-white/75 hover:bg-white/10 hover:text-white',
   },
   gralha: {
-    fundo: 'bg-[#e6e6e8] text-slate-800', faixa: 'bg-gralha', logo: 'gralha', alt: 'Gralha Azul', logoCls: 'h-32 -my-2 mx-auto sm:h-36', texto: 'text-slate-600', centro: true,
-    trilho: 'bg-black/5', ativa: 'bg-gralha text-white', outra: 'text-slate-600 hover:bg-black/5 hover:text-slate-900',
+    fundo: 'bg-white text-slate-800 ring-1 ring-slate-200', faixa: 'bg-gralha', logo: 'gralha', alt: 'Gralha Azul', logoCls: 'h-28 -mt-3 -mb-6 sm:h-32 sm:-mt-4 sm:-mb-7', texto: 'text-slate-500',
+    trilho: 'bg-slate-100', ativa: 'bg-gralha text-white', outra: 'text-slate-600 hover:bg-white hover:text-slate-900',
+  },
+  // sem logo: o nome da área em Syne, com a cor do Pessoal só no detalhe
+  pessoal: {
+    fundo: 'bg-white text-ink ring-1 ring-slate-200', faixa: 'bg-violet-500', nome: 'Pessoal', nomeCls: 'text-2xl font-bold sm:text-[28px]', texto: 'text-slate-500',
+    trilho: 'bg-slate-100', ativa: 'bg-violet-600 text-white', outra: 'text-slate-600 hover:bg-white hover:text-slate-900',
   },
 };
 
@@ -328,10 +333,10 @@ export function AbasTopo({ area, titulo, detalhe, abas, valor, onChange }) {
     return (
       <header className={`relative overflow-hidden rounded-2xl ${f.fundo} px-5 pt-5 pb-4 shadow-sm sm:px-6`}>
         <div className={`absolute inset-x-0 top-0 h-1 ${f.faixa}`} />
-        <div className={`flex flex-wrap items-center gap-x-6 gap-y-4 ${f.centro ? 'flex-col text-center' : 'justify-between'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div className="min-w-0">
-            <img src={MARCA(f.logo)} alt={f.alt} className={`w-auto ${f.logoCls}`} />
-            {detalhe && <p className={`mt-2 text-sm ${f.texto}`}>{detalhe}</p>}
+            {f.logo ? <img src={MARCA(f.logo)} alt={f.alt} className={`w-auto ${f.logoCls}`} /> : <h1 className={f.nomeCls}>{f.nome}</h1>}
+            {detalhe && <p className={`mt-2 max-w-md text-sm ${f.texto}`}>{detalhe}</p>}
           </div>
           <nav className="-mx-1 max-w-full overflow-x-auto px-1">
             <div className={`inline-flex gap-0.5 rounded-lg p-[3px] ${f.trilho}`}>
@@ -354,7 +359,7 @@ export function AbasTopo({ area, titulo, detalhe, abas, valor, onChange }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <div className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${COR_FRENTE[area] || 'text-slate-500'}`}>Frente</div>
+        <div className={`text-xs font-semibold uppercase tracking-[0.14em] ${COR_FRENTE[area] || 'text-slate-500'}`}>Frente</div>
         <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px]">{titulo}</h1>
         {detalhe && <p className="text-sm text-slate-500">{detalhe}</p>}
       </div>

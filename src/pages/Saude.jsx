@@ -353,7 +353,7 @@ function BarraCiclo({ r }) {
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
         {['menstrual', 'folicular', 'fertil', 'lutea', 'tpm'].map((f) => (
           <span key={f} className="flex items-center gap-1">
             <span className={`h-2 w-2 rounded-full ${FASES[f].cor}`} />
@@ -399,7 +399,7 @@ function Calendario({ mes, setMes, dia, setDia, r }) {
           ›
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-slate-400">
         {DIAS_LETRA.map((l, i) => (
           <div key={i}>{l}</div>
         ))}
@@ -424,7 +424,7 @@ function Calendario({ mes, setMes, dia, setDia, r }) {
           );
         })}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" />menstruação</span>
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-rose-100 ring-1 ring-rose-300" />prevista</span>
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-teal-100" />fértil</span>

@@ -88,8 +88,8 @@ export default function ListaDoDia({ area }) {
           )}
 
           {prioridades.length > 0 && (
-            <Grupo icone="🔥" titulo="Resolver primeiro" conta={prioridades.length} cor="text-red-600">
-              <div className="space-y-1.5 rounded-lg bg-red-50/70 p-1.5 ring-1 ring-red-100">
+            <Grupo icone="🔥" titulo="Resolver primeiro" conta={prioridades.length} cor="text-amber-700">
+              <div className="space-y-1.5">
                 {prioridades.map((x) => (
                   <ItemRow key={x.key} item={x} onEdit={setEditing} />
                 ))}
@@ -154,9 +154,9 @@ export default function ListaDoDia({ area }) {
                     <span className={`text-sm font-bold capitalize ${folga ? 'text-slate-400' : 'text-slate-800'}`}>{relativo(d, ref)}</span>
                     <span className="text-xs text-slate-400">{fmtCurto(d)}</span>
                     {folga ? (
-                      <span className="ml-auto rounded-full bg-violet-50 px-2 text-[11px] font-semibold text-violet-600">{folgaDe(state, d) || 'folga'}</span>
+                      <span className="ml-auto rounded-full bg-violet-50 px-2 text-xs font-semibold text-violet-600">{folgaDe(state, d) || 'folga'}</span>
                     ) : (
-                      nRot > 0 && <span className="ml-auto text-[11px] text-slate-400">↻ {nRot} rotinas</span>
+                      nRot > 0 && <span className="ml-auto text-xs text-slate-400">↻ {nRot} rotinas</span>
                     )}
                   </div>
                   {ms.map((m) => (
@@ -172,7 +172,7 @@ export default function ListaDoDia({ area }) {
                           {x.who === 'lolis' && <span className="text-amber-600"> · Lolis</span>}
                           {x.urgent && <span className="text-red-500"> · urgente</span>}
                         </button>
-                        <button onClick={() => updateTask(x.id, { due: ref })} title="Trazer para a lista de hoje" className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-ink">
+                        <button onClick={() => updateTask(x.id, { due: ref })} title="Trazer para a lista de hoje" className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-ink">
                           fazer hoje
                         </button>
                       </div>

@@ -306,7 +306,7 @@ function Ciclo({ fin, contas, brl0 }) {
           <div className="relative h-2 rounded-full bg-slate-100">
             <div className="h-full rounded-full bg-sky-400" style={{ width: `${c.progresso * 100}%` }} />
           </div>
-          <div className="relative h-4 text-[11px] text-slate-400">
+          <div className="relative h-4 text-xs text-slate-400">
             <span className="absolute left-0">💰 salário {fmt(c.ultSal.data)}</span>
             <span className="absolute -translate-x-1/2 font-semibold text-sky-600" style={{ left: `${Math.min(80, Math.max(20, c.progresso * 100))}%` }}>▲ hoje</span>
             <span className="absolute right-0">✂️ fecha {fmt(c.proxFecha)} · 📅 vence {fmt(c.venceAberta)}</span>
@@ -432,7 +432,7 @@ function Ano({ fin, ano, brl0, oculto, onMes }) {
                 <div className="w-1/3 rounded-t bg-emerald-500" style={{ height: oculto ? '0' : `${(x.entrou / max) * 100}%` }} />
                 <div className="w-1/3 rounded-t bg-red-400" style={{ height: oculto ? '0' : `${(x.saiu / max) * 100}%` }} />
               </div>
-              <span className="text-[11px] text-slate-500">{MESES[Number(x.m.slice(5)) - 1].slice(0, 3)}</span>
+              <span className="text-xs text-slate-500">{MESES[Number(x.m.slice(5)) - 1].slice(0, 3)}</span>
             </button>
           ))}
         </div>
@@ -622,7 +622,7 @@ function Mov({ t, brl, setCat, apagar, setTransacao }) {
       <span className="w-11 shrink-0 text-xs text-slate-400">{dm(t.data)}</span>
       <span className="min-w-0 flex-1 truncate text-slate-700" title={t.desc}>
         {limpa(t.desc)}
-        <span className="ml-1 text-[10px] uppercase text-slate-300">{t.origem}</span>
+        <span className="ml-1 text-xs uppercase text-slate-300">{t.origem}</span>
       </span>
       <b className={`shrink-0 ${t.valor > 0 ? 'text-emerald-600' : 'text-slate-800'}`}>{t.valor > 0 ? '+' : ''}{brl(t.valor)}</b>
       {t.valor < 0 && (
@@ -639,7 +639,7 @@ function Mov({ t, brl, setCat, apagar, setTransacao }) {
           <option key={k} value={k}>{c.icone} {c.nome}</option>
         ))}
       </select>
-      <label className="flex shrink-0 items-center gap-1 text-[11px] text-slate-400" title="Vale para as outras movimentações da mesma pessoa/loja">
+      <label className="flex shrink-0 items-center gap-1 text-xs text-slate-400" title="Vale para as outras movimentações da mesma pessoa/loja">
         <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} /> todas iguais
       </label>
       {t.origem === 'manual' && (

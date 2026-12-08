@@ -75,8 +75,8 @@ export default function Inicio({ go }) {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-slate-500 first-letter:uppercase">{fmtLongo(ref)}</p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{saud}, Lau</h1>
+          <p className="text-xs font-medium text-slate-500 first-letter:uppercase sm:text-sm">{fmtLongo(ref)}</p>
+          <h1 className="text-2xl font-bold text-ink sm:text-3xl">{saud}, Lau</h1>
         </div>
         {meusHoje.length > 0 && (
           <div className="w-40 space-y-1 text-right">
@@ -101,11 +101,12 @@ export default function Inicio({ go }) {
       )}
 
       {/* ---------- Foco de agora ---------- */}
-      <section className="space-y-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5">
+      <section className="relative space-y-3 overflow-hidden rounded-2xl bg-ink p-4 shadow-md sm:p-6">
+        <div className="absolute inset-x-0 top-0 h-1 bg-laranja" />
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-700">Foco de agora</h2>
+          <h2 className="font-display text-xl font-bold text-white sm:text-2xl">Foco de agora</h2>
           {resto > 0 && (
-            <button onClick={() => go?.('ranken')} className="text-xs font-semibold text-slate-500 hover:text-ink">
+            <button onClick={() => go?.('ranken')} className="text-xs font-semibold text-white/70 hover:text-white">
               + {resto} na lista →
             </button>
           )}
@@ -120,7 +121,7 @@ export default function Inicio({ go }) {
                 <span className="h-6 w-1 shrink-0 rounded-full bg-emerald-500" />
                 <span className="min-w-0 flex-1 text-[15px] font-medium text-slate-800">
                   {pixAbertos.length} {pixAbertos.length === 1 ? 'cobrança Pix' : 'cobranças Pix'} para fazer
-                  {pixAbertos.some((x) => x.urgent) && <span className="text-sm font-semibold text-red-600"> · {pixAbertos.filter((x) => x.urgent).length} há mais de uma semana</span>}
+                  {pixAbertos.some((x) => x.urgent) && <span className="text-sm font-semibold text-amber-600"> · {pixAbertos.filter((x) => x.urgent).length} há mais de uma semana</span>}
                 </span>
                 <span className="text-xs font-semibold text-emerald-700">cobrar →</span>
               </button>
@@ -134,28 +135,51 @@ export default function Inicio({ go }) {
             ))}
           </div>
         ) : (
-          <p className="rounded-xl bg-emerald-50 px-3 py-3 text-sm font-medium text-emerald-700">Nada atrasado nem urgente. Bom momento para adiantar algo do Plano. 🌱</p>
+          <p className="rounded-xl bg-white/10 px-3 py-3 text-sm font-medium text-white">Nada atrasado nem urgente. Bom momento para adiantar algo do Plano. 🌱</p>
         )}
       </section>
 
       {/* ---------- Frentes ---------- */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Cartao cor="bg-emerald-500" titulo="RANKEN" onClick={() => go?.('ranken')} numero={rk.abertas} rotulo={rk.abertas === 1 ? 'tarefa hoje' : 'tarefas hoje'}>
-          {rk.atr > 0 && <span className="text-red-600">{rk.atr} atrasada{rk.atr > 1 ? 's' : ''}</span>}
+      <div className="grid grid-cols-3 divide-x divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+        <Cartao cor="bg-emerald-500" titulo="RANKEN" onClick={() => go?.('ranken')} numero={rk.abertas} rotuloCurto="hoje" rotulo={rk.abertas === 1 ? 'tarefa hoje' : 'tarefas hoje'}>
+          {rk.atr > 0 && <span className="text-amber-700">{rk.atr} atrasada{rk.atr > 1 ? 's' : ''}</span>}
           {rk.urg > 0 && <span className="text-red-600">{rk.urg} urgente{rk.urg > 1 ? 's' : ''}</span>}
           {!rk.atr && !rk.urg && <span className="text-emerald-600">em dia ✓</span>}
         </Cartao>
-        <Cartao cor="bg-sky-500" titulo="Gralha" onClick={() => go?.('gralha')} numero={pedidosAbertos} rotulo={pedidosAbertos === 1 ? 'pedido em aberto' : 'pedidos em aberto'}>
+        <Cartao cor="bg-sky-500" titulo="Gralha" onClick={() => go?.('gralha')} numero={pedidosAbertos} rotuloCurto={pedidosAbertos === 1 ? 'pedido' : 'pedidos'} rotulo={pedidosAbertos === 1 ? 'pedido em aberto' : 'pedidos em aberto'}>
           {parados.length > 0 && <span className="text-amber-600">{parados.length} parado{parados.length > 1 ? 's' : ''}</span>}
-          <span className="text-emerald-600">{brl(comissaoMes)} de comissão no mês</span>
-          {gr.atr > 0 && <span className="text-red-600">{gr.atr} atrasada{gr.atr > 1 ? 's' : ''}</span>}
+          <span className="hidden text-emerald-600 sm:inline">{brl(comissaoMes)} de comissão no mês</span>
+          {gr.atr > 0 && <span className="text-amber-700">{gr.atr} atrasada{gr.atr > 1 ? 's' : ''}</span>}
         </Cartao>
-        <Cartao cor="bg-violet-500" titulo="Pessoal" onClick={() => go?.('pessoal')} numero={ps.abertas} rotulo={ps.abertas === 1 ? 'coisa hoje' : 'coisas hoje'}>
+        <Cartao cor="bg-violet-500" titulo="Pessoal" onClick={() => go?.('pessoal')} numero={ps.abertas} rotuloCurto="hoje" rotulo={ps.abertas === 1 ? 'coisa hoje' : 'coisas hoje'}>
           {contasSemana.length > 0 && <span className="text-amber-600">{contasSemana.length} conta{contasSemana.length > 1 ? 's' : ''} na semana</span>}
-          {ps.atr > 0 && <span className="text-red-600">{ps.atr} atrasada{ps.atr > 1 ? 's' : ''}</span>}
+          {ps.atr > 0 && <span className="text-amber-700">{ps.atr} atrasada{ps.atr > 1 ? 's' : ''}</span>}
           {!contasSemana.length && !ps.atr && <span className="text-slate-400">nada pendente</span>}
         </Cartao>
       </div>
+
+      {/* ---------- Atenção ---------- */}
+      {dicas.length > 0 && (
+        <section className="space-y-2 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Atenção</h2>
+          {(verDicas ? dicas : dicas.slice(0, 3)).map((t, i) => (
+            <div key={i} className="flex gap-2.5 text-sm leading-snug text-slate-700">
+              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE_DOT[t.tone]}`} />
+              <span className="min-w-0 flex-1">{t.text}</span>
+              {t.tarefa && (
+                <button onClick={() => addTask(t.tarefa)} className="h-fit shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 hover:bg-amber-50">
+                  + Criar tarefa
+                </button>
+              )}
+            </div>
+          ))}
+          {dicas.length > 3 && (
+            <button onClick={() => setVerDicas(!verDicas)} className="text-xs font-semibold text-slate-500">
+              {verDicas ? 'mostrar menos' : `+ ${dicas.length - 3} avisos`}
+            </button>
+          )}
+        </section>
+      )}
 
       <div className="grid items-start gap-3 sm:grid-cols-2">
         {/* ---------- Lolis ---------- */}
@@ -201,47 +225,24 @@ export default function Inicio({ go }) {
         </section>
       </div>
 
-      {/* ---------- Atenção ---------- */}
-      {dicas.length > 0 && (
-        <section className="space-y-2 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-700">Atenção</h2>
-          {(verDicas ? dicas : dicas.slice(0, 3)).map((t, i) => (
-            <div key={i} className="flex gap-2.5 text-sm leading-snug text-slate-700">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE_DOT[t.tone]}`} />
-              <span className="min-w-0 flex-1">{t.text}</span>
-              {t.tarefa && (
-                <button onClick={() => addTask(t.tarefa)} className="h-fit shrink-0 rounded-lg px-2 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 hover:bg-amber-50">
-                  + Criar tarefa
-                </button>
-              )}
-            </div>
-          ))}
-          {dicas.length > 3 && (
-            <button onClick={() => setVerDicas(!verDicas)} className="text-xs font-semibold text-slate-500">
-              {verDicas ? 'mostrar menos' : `+ ${dicas.length - 3} avisos`}
-            </button>
-          )}
-        </section>
-      )}
-
       {editing && <TaskModal id={editing} onClose={() => setEditing(null)} />}
     </div>
   );
 }
 
-function Cartao({ cor, titulo, numero, rotulo, onClick, children }) {
+function Cartao({ cor, titulo, numero, rotulo, rotuloCurto, onClick, children }) {
   return (
-    <button onClick={onClick} className="space-y-1 rounded-lg bg-white p-4 text-left shadow-sm ring-1 ring-slate-200 transition hover:ring-slate-300">
-      <div className="flex items-center gap-2">
-        <span className={`h-2.5 w-2.5 rounded-full ${cor}`} />
-        <span className="text-sm font-bold text-slate-700">{titulo}</span>
-        <span className="ml-auto text-xs font-semibold text-slate-400">→</span>
+    <button onClick={onClick} className="flex min-w-0 flex-col justify-start gap-0.5 p-3 text-left transition hover:bg-slate-50 sm:px-4">
+      <div className="flex items-center gap-1.5">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${cor}`} />
+        <span className="truncate text-xs font-bold uppercase tracking-wide text-slate-500">{titulo}</span>
       </div>
-      <div className="flex items-baseline gap-1.5">
-        <span className="text-3xl font-bold text-ink">{numero}</span>
-        <span className="text-sm text-slate-500">{rotulo}</span>
+      <div className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="text-2xl font-bold text-ink">{numero}</span>
+        <span className="text-xs text-slate-500 sm:hidden">{rotuloCurto}</span>
+        <span className="hidden text-sm text-slate-500 sm:inline">{rotulo}</span>
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs font-semibold">{children}</div>
+      <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs font-semibold">{children}</div>
     </button>
   );
 }

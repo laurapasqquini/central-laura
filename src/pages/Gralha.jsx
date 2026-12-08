@@ -419,7 +419,7 @@ function Pedidos({ onContrato, onEditar, onDuplicar, onCliente }) {
             </div>
           </div>
           {/* ajustes discretos: um botãozinho que abre % da comissão, base e meta */}
-          <div className="flex flex-col items-end gap-1.5 text-[11px] text-sky-100">
+          <div className="flex flex-col items-end gap-1.5 text-xs text-sky-100">
             <button onClick={() => setAjustes(!ajustes)} className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold hover:bg-white/25">
               ⚙️ {cfg.comissao}% {cfg.base === 'produtos' ? 'dos produtos' : 'do total'}
               {Number(cfg.meta) > 0 ? ` · meta ${brl(Number(cfg.meta))}` : ' · definir meta'}
@@ -558,7 +558,7 @@ function CartaoPedido({ p, cfg, parado, onContrato, onEditar, onDuplicar, onClie
         <button onClick={() => setAberto(!aberto)} className="min-w-0 text-left">
           <div className="font-bold text-slate-800">
             {p.cliente}
-            {parado && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">parado há {parado} dias</span>}
+            {parado && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">parado há {parado} dias</span>}
           </div>
           <div className="text-xs text-slate-500">
             {p.total == null && !p.contrato ? 'tabela de preços' : brl(valoresPedido(p).total)}
@@ -776,7 +776,7 @@ function ListaPorMes({ pedidos, cfg, tipo, onContrato, onEditar, onDuplicar, onC
             </button>
             {anoAberto && (
               <div className="border-t border-slate-100">
-                <div className={`hidden gap-3 bg-slate-50 px-5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400 sm:grid ${COLS}`}>
+                <div className={`hidden gap-3 bg-slate-50 px-5 py-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400 sm:grid ${COLS}`}>
                   <span>Mês</span>
                   <span className="text-right">Pedidos</span>
                   <span className="text-right">{tipo === 'fechado' ? 'Vendido' : ''}</span>
@@ -856,7 +856,7 @@ function ChipPos({ p }) {
       : pos.pago1
         ? [`🏭 entrega até ${fmtCurto(previsaoDe(p)).replace(/^[^,]+, /, '')}`, 'bg-sky-50 text-sky-700']
         : ['💸 falta a 1ª parcela', 'bg-red-50 text-red-700'];
-  return <span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold sm:inline ${cor}`}>{txt}</span>;
+  return <span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-xs font-bold sm:inline ${cor}`}>{txt}</span>;
 }
 function PosVenda({ p }) {
   const { setPosVenda } = useStore();
@@ -869,7 +869,7 @@ function PosVenda({ p }) {
       onClick={() => setPosVenda(p.id, { [chave]: pos[chave] ? null : today() })}
       className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ${pos[chave] ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-white text-slate-600 ring-slate-200 hover:ring-slate-400'}`}
     >
-      <span className={`grid h-4 w-4 place-items-center rounded-full text-[10px] text-white ${pos[chave] ? 'bg-emerald-500' : 'border-2 border-slate-300'}`}>{pos[chave] ? '✓' : ''}</span>
+      <span className={`grid h-4 w-4 place-items-center rounded-full text-xs text-white ${pos[chave] ? 'bg-emerald-500' : 'border-2 border-slate-300'}`}>{pos[chave] ? '✓' : ''}</span>
       {rotulo}
       {pos[chave] && <span className="font-normal text-emerald-600">{fmtCurto(pos[chave]).replace(/^[^,]+, /, '')}</span>}
     </button>
@@ -892,7 +892,7 @@ function PosVenda({ p }) {
         )}
       </div>
       {cobrar && podeCobrar && <TextoCopiar texto={mensagemParcela2(p)} />}
-      <p className="text-[11px] text-slate-400">Ao marcar "Enviado / entregue", a central cria a tarefa de cobrar os 50% restantes.</p>
+      <p className="text-xs text-slate-400">Ao marcar "Enviado / entregue", a central cria a tarefa de cobrar os 50% restantes.</p>
     </div>
   );
 }
@@ -925,12 +925,12 @@ function ComoFui({ pedidos, cfg }) {
         <div className="flex gap-5 text-right">
           <div>
             <div className="text-xl font-extrabold text-emerald-600">{brl(total)}</div>
-            <div className="text-[11px] text-slate-400">nos 12 meses</div>
+            <div className="text-xs text-slate-400">nos 12 meses</div>
           </div>
           {comVenda > 0 && (
             <div>
               <div className="text-xl font-extrabold text-slate-700">{brl(total / comVenda)}</div>
-              <div className="text-[11px] text-slate-400">média por mês com venda</div>
+              <div className="text-xs text-slate-400">média por mês com venda</div>
             </div>
           )}
         </div>
@@ -938,7 +938,7 @@ function ComoFui({ pedidos, cfg }) {
       <div className="flex h-40 items-end gap-1.5">
         {dados.map((d) => (
           <div key={d.m} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${nomeMes(d.m)}: comissão ${brl(d.comissao)} · ${d.n} ${d.n === 1 ? 'venda' : 'vendas'} · ${brl(d.vendido)} vendidos`}>
-            <span className="text-[10px] font-bold text-slate-600">{d.comissao ? curtoBrl(d.comissao) : ''}</span>
+            <span className="text-xs font-bold text-slate-600">{d.comissao ? curtoBrl(d.comissao) : ''}</span>
             <div
               className={`w-full rounded-t-md ${d.m === today().slice(0, 7) ? 'bg-emerald-500' : d === melhor && d.comissao ? 'bg-emerald-400' : 'bg-emerald-200'}`}
               style={{ height: `${Math.max(d.comissao ? 4 : 0, (d.comissao / max) * 120)}px` }}
@@ -946,7 +946,7 @@ function ComoFui({ pedidos, cfg }) {
           </div>
         ))}
       </div>
-      <div className="flex gap-1.5 border-t border-slate-100 pt-1 text-[10px] text-slate-400">
+      <div className="flex gap-1.5 border-t border-slate-100 pt-1 text-xs text-slate-400">
         {dados.map((d) => (
           <span key={d.m} className="min-w-0 flex-1 text-center leading-tight">
             {MESES_NOME[Number(d.m.slice(5)) - 1].slice(0, 3)}

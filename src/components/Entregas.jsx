@@ -79,7 +79,7 @@ function LinhaEntrega({ e, salvar }) {
   return (
     <div className={`space-y-2 rounded-xl bg-white p-3 shadow-sm ring-1 ${ok ? 'ring-emerald-200' : 'ring-slate-200'}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] text-white ${ok ? 'bg-emerald-500' : 'border-2 border-slate-300'}`}>{ok ? '✓' : ''}</span>
+        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs text-white ${ok ? 'bg-emerald-500' : 'border-2 border-slate-300'}`}>{ok ? '✓' : ''}</span>
         <span className="min-w-0 flex-1 text-[15px] font-semibold text-slate-800">
           {e.nome}
           <span className="block text-xs font-normal text-slate-500">
@@ -180,7 +180,7 @@ export function EntregasResumo() {
                   <button
                     onClick={() => marcar(e)}
                     title="Marcar como entregue"
-                    className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] text-white ${e.entregue ? 'bg-emerald-500' : 'border-2 border-slate-300 bg-white'}`}
+                    className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs text-white ${e.entregue ? 'bg-emerald-500' : 'border-2 border-slate-300 bg-white'}`}
                   >
                     {e.entregue ? '✓' : ''}
                   </button>

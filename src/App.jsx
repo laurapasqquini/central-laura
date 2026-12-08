@@ -139,10 +139,10 @@ function Shell() {
 
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pt-1.5 backdrop-blur sm:hidden">
         {TABS.map(({ id, label, Icon }) => (
-          <button key={id} onClick={() => setTab(id)} className={`relative flex min-w-0 flex-col items-center gap-1 py-1 text-[10px] font-medium ${tab === id ? 'text-ink' : 'text-slate-400'}`}>
+          <button key={id} onClick={() => setTab(id)} className={`relative flex min-w-0 flex-col items-center gap-1 py-1 text-xs font-medium ${tab === id ? 'text-ink' : 'text-slate-400'}`}>
             <Icon size={20} strokeWidth={tab === id ? 2.2 : 1.8} escuro />
             {label}
-            {badge(id) && <span className="absolute top-0 right-1/4 rounded-full bg-red-500 px-1.5 text-[10px] font-semibold text-white">{badge(id)}</span>}
+            {badge(id) && <span className="absolute top-0 right-1/4 rounded-full bg-red-500 px-1.5 text-xs font-semibold text-white">{badge(id)}</span>}
           </button>
         ))}
       </nav>
@@ -167,7 +167,7 @@ function SyncDot({ sync, dark }) {
   }, [sync]);
   const [cls, label] = SYNC[visto];
   return (
-    <div className={`flex items-center gap-2 ${dark ? 'text-[11px] text-slate-400' : 'pb-2'}`}>
+    <div className={`flex items-center gap-2 ${dark ? 'text-xs text-slate-400' : 'pb-2'}`}>
       <span className={`h-2 w-2 rounded-full ${cls}`} />
       {label}
     </div>

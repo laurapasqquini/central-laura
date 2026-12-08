@@ -82,8 +82,8 @@ function MinhasTarefas() {
               <button onClick={() => toggleTask(t.id)} title="Feito" className="mt-0.5 h-5 w-5 shrink-0 rounded-full ring-2 ring-slate-300 hover:ring-emerald-500" />
               <button onClick={() => setEditando(t.id)} className="min-w-0 flex-1 text-left">
                 <span className="text-sm font-semibold text-slate-800">{t.title}</span>
-                {t.urgent && <span className="ml-1.5 rounded-full bg-red-100 px-1.5 text-[11px] font-bold text-red-700">urgente</span>}
-                {t.due && t.due < today() && <span className="ml-1.5 text-[11px] font-semibold text-red-500">desde {t.due.slice(8, 10)}/{t.due.slice(5, 7)}</span>}
+                {t.urgent && <span className="ml-1.5 rounded-full bg-red-100 px-1.5 text-xs font-bold text-red-700">urgente</span>}
+                {t.due && t.due < today() && <span className="ml-1.5 text-xs font-semibold text-red-500">desde {t.due.slice(8, 10)}/{t.due.slice(5, 7)}</span>}
                 {/* contexto (quem é, número, o que aconteceu) sem precisar abrir */}
                 {t.notes && !/^Veio da aba/.test(t.notes) && <span className="mt-1 block whitespace-pre-line text-xs text-slate-500 line-clamp-4">{t.notes}</span>}
               </button>

@@ -88,7 +88,7 @@ export default function Campanhas() {
               {/MASCULIN/.test(etapa) && g.categoria.includes('Duplas') ? ' · masculino' : /FEMININ/.test(etapa) && g.categoria.includes('Duplas') ? ' · feminino' : ''}
               {/BEACH MASCULINO -/.test(etapa) ? ' · masculino' : /BEACH FEMININO -/.test(etapa) ? ' · feminino' : ''}
             </div>
-            <div className="text-[11px] text-slate-400">Etapa no backoffice: {etapa}</div>
+            <div className="text-xs text-slate-400">Etapa no backoffice: {etapa}</div>
           </div>
           <div className="divide-y divide-slate-100">
             {g.itens.map((c) => (
@@ -125,9 +125,9 @@ function Copiar({ texto }) {
 function Passo({ n, nome, valor, copiar = true, dica, children }) {
   return (
     <div className="flex items-start gap-3 py-2">
-      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-indigo-100 text-[11px] font-bold text-indigo-700">{n}</span>
+      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{n}</span>
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{nome}</div>
+        <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">{nome}</div>
         {children || <div className="break-words text-sm text-slate-800">{valor}</div>}
         {dica && <div className="text-xs text-slate-400">{dica}</div>}
       </div>
