@@ -857,7 +857,7 @@ export function StoreProvider({ user, children }) {
         }
         const ja = new Set(s.tasks.map((t) => t.entradaId).filter(Boolean));
         const novas = rows
-          .filter((r) => !['numeros', 'ganhadores', 'programacao', 'hub-lolis', 'hub-laura', 'telefones', 'seiszero', 'pix', 'whatsapp', 'expansao', 'pagantes', 'inadimplentes', 'extrato'].includes(r.conta) && !ja.has(r.id))
+          .filter((r) => ['ranken', 'gralha'].includes(r.conta || 'ranken') && !ja.has(r.id)) // só mensagem do WhatsApp vira tarefa; tipo desconhecido é ignorado
           .map((r) => {
             const curto = r.texto.replace(/\s+/g, ' ').trim();
             return {
