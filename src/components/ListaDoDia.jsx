@@ -67,8 +67,8 @@ export default function ListaDoDia({ area }) {
             <div className="h-2 overflow-hidden rounded-full bg-slate-100">
               <div className="h-full rounded-full bg-emerald-700 transition-all duration-500" style={{ width: `${pct}%` }} />
             </div>
-            {/* a Gralha é só da Laura: sem filtro de Lolis */}
-            {area !== 'gralha' && (
+            {/* Gralha e Pessoal são só da Lau: sem filtro de Lolis */}
+            {area !== 'gralha' && area !== 'pessoal' && (
               <div className="flex flex-wrap items-center gap-2">
                 <Segmented
                   value={filter.who}
@@ -117,6 +117,13 @@ export default function ListaDoDia({ area }) {
                 {paraFazer.filter((x) => !x.done).map((x) => (
                   <ItemRow key={x.key} item={x} onEdit={setEditing} />
                 ))}
+                {feitosLista.length > 0 && !paraFazer.some((x) => !x.done) && (
+                  <div className="pop rounded-xl bg-emerald-50 px-4 py-4 text-center ring-1 ring-emerald-100">
+                    <div className="text-2xl">🎉</div>
+                    <div className="font-semibold text-emerald-800">Tudo feito por hoje!</div>
+                    <div className="text-sm text-emerald-700">{feitosLista.length} {feitosLista.length === 1 ? 'tarefa concluída' : 'tarefas concluídas'}. Pode descansar ou adiantar algo dos próximos dias.</div>
+                  </div>
+                )}
                 {feitosLista.length > 0 && (
                   <button onClick={() => setVerFeitos(!verFeitos)} className="w-full rounded-xl px-3 py-1.5 text-left text-xs font-semibold text-emerald-600 hover:bg-slate-50">
                     ✓ {feitosLista.length} {feitosLista.length === 1 ? 'feita' : 'feitas'} hoje {verFeitos ? '· esconder' : '· ver'}
@@ -125,7 +132,7 @@ export default function ListaDoDia({ area }) {
                 {verFeitos && feitosLista.map((x) => <ItemRow key={x.key} item={x} onEdit={setEditing} />)}
               </>
             ) : (
-              <Empty>{folgaHoje ? 'Dia de folga. Aproveite! 🌴' : 'Nada para hoje.'}</Empty>
+              <Empty>{folgaHoje ? 'Dia de folga. Aproveite! 🌴' : 'Nada marcado pra hoje ✓ Veja ao lado o que vem nos próximos dias.'}</Empty>
             )}
           </Grupo>
 

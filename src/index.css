@@ -31,3 +31,9 @@ body { font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; 
 .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
 @keyframes pop { 0% { transform: scale(.6) } 60% { transform: scale(1.15) } 100% { transform: scale(1) } }
 .pop { animation: pop .25s ease-out; }
+/* check: o ✓ se desenha e a tarefa dá um brilho verde ao ser concluída */
+@keyframes risca { from { stroke-dashoffset: 18 } to { stroke-dashoffset: 0 } }
+.risca path { stroke-dasharray: 18; animation: risca .3s .05s ease-out both; }
+@keyframes brilho { 0% { box-shadow: 0 0 0 0 rgb(16 185 129 / .45) } 100% { box-shadow: 0 0 0 10px rgb(16 185 129 / 0) } }
+.brilho { animation: brilho .6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pop, .risca path, .brilho { animation: none; } }

@@ -27,7 +27,7 @@ export function Check({ done, onClick, area }) {
       }`}
     >
       {done && (
-        <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 text-white" fill="none" stroke="currentColor" strokeWidth="3">
+        <svg viewBox="0 0 20 20" className="risca h-3.5 w-3.5 text-white" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 10l4 4 8-8" />
         </svg>
       )}
@@ -65,7 +65,7 @@ export function ItemRow({ item, showDate = false, onEdit }) {
 
   return (
     <div>
-    <div className={`group flex items-start gap-3 rounded-xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-slate-200/70 transition hover:ring-slate-300 ${item.done ? 'opacity-55' : ''}`}>
+    <div className={`group flex items-start gap-3 rounded-xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-slate-200/70 transition duration-300 hover:ring-slate-300 ${item.done ? 'brilho opacity-55' : ''}`}>
       <span className={`mt-0.5 h-6 w-1 shrink-0 rounded-full ${AREAS[item.area].bar}`} />
       <Check done={item.done} onClick={toggle} area={item.area} />
       <button onClick={() => item.kind === 'task' && onEdit?.(item.id)} className="min-w-0 flex-1 text-left">
@@ -257,10 +257,10 @@ export function QuickAdd({ defaultArea }) {
               setFotos((f) => [...f, ...imgs]);
             }
           }}
-          placeholder="Anotar… ex.: pedir pra @lolis contar estoque sexta !urgente (Ctrl+V cola imagem)"
+          placeholder={typeof window !== 'undefined' && window.innerWidth < 640 ? 'Anotar uma tarefa…' : 'Anotar… ex.: pedir pra @lolis contar estoque sexta !urgente (Ctrl+V cola imagem)'}
           className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-2 text-[15px] leading-snug outline-none placeholder:text-slate-400"
         />
-        <button className="rounded-xl bg-ink px-4 py-2 text-sm font-bold text-white disabled:opacity-30" disabled={(!preview?.title && !gasto) || enviando}>
+        <button className={`rounded-xl bg-ink px-4 py-2 text-sm font-bold text-white transition disabled:opacity-30 ${!preview?.title && !gasto && !enviando ? 'hidden' : 'pop'}`} disabled={(!preview?.title && !gasto) || enviando}>
           {enviando ? 'Enviando…' : gasto ? 'Lançar' : 'Criar'}
         </button>
       </div>

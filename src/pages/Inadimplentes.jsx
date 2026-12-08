@@ -131,7 +131,7 @@ export default function Inadimplentes() {
         </div>
       )}
 
-      {!hub && <Empty>Ainda sem leitura do Hub. Recarregue a extensão (versão 1.40) e abra qualquer página do Hub.</Empty>}
+      {!hub && <Empty>Ainda sem leitura do Hub. Confira se a extensão está ligada no Chrome e abra qualquer página do Hub: a lista aparece aqui sozinha.</Empty>}
       {hub && !itens.length && <Empty>Ninguém inadimplente agora. 🎉</Empty>}
 
       {vai.length > 0 && (

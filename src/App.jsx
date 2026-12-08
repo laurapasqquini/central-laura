@@ -1,31 +1,39 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
 import Login from './pages/Login';
 import { StoreProvider, useStore } from './lib/store';
 import { buildOverdue } from './lib/engine';
 import Inicio from './pages/Inicio';
-import Routines from './pages/Routines';
-import Gralha from './pages/Gralha';
+// telas que não são a primeira a abrir carregam só quando você entra nelas (o app abre mais rápido)
+const Routines = lazy(() => import('./pages/Routines'));
+const Gralha = lazy(() => import('./pages/Gralha'));
 import Ranken, { SUBABAS_RANKEN } from './pages/Ranken';
-import Pessoal from './pages/Pessoal';
-import LolisPublica from './pages/LolisPublica';
+const Pessoal = lazy(() => import('./pages/Pessoal'));
+const LolisPublica = lazy(() => import('./pages/LolisPublica'));
 import { Revisao } from './components/Revisao';
 import { MARCA } from './components/ui';
 import { House, Heart, Repeat, PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react';
 
 // ícone com a marca da empresa (claro = menu escuro do computador; escuro = barra branca do celular)
 const marca = (claro, escuro, branco) =>
-  function Marca({ size = 18, escuro: e }) {
-    // passarinho azul some no menu escuro: lá ele fica branco, igual ao R do RANKEN
-    return <img src={MARCA(e ? escuro : claro)} alt="" style={{ height: size }} className={`w-auto shrink-0 ${branco && !e ? 'brightness-0 invert' : ''}`} />;
+  function Marca({ size = 18, escuro: e, ativo }) {
+    // menu escuro: logo branca. Barra do celular: silhueta na mesma cor dos outros ícones (cinza, ou marinho quando é a aba aberta)
+    const cls = e ? `brightness-0 ${ativo ? 'opacity-90' : 'opacity-35'}` : branco ? 'brightness-0 invert' : '';
+    return <img src={MARCA(e ? escuro : claro)} alt="" style={{ height: size }} className={`w-auto shrink-0 ${cls}`} />;
+  };
+
+// ícones de linha (lucide): tira as props "escuro"/"ativo", que são só das logos
+const linha = (I) =>
+  function Linha({ escuro, ativo, ...p }) {
+    return <I {...p} />;
   };
 
 const TABS = [
-  { id: 'home', label: 'Início', Icon: House, C: Inicio },
+  { id: 'home', label: 'Início', Icon: linha(House), C: Inicio },
   { id: 'ranken', label: 'Ranken', Icon: marca('r-branco', 'r-azul'), C: Ranken },
   { id: 'gralha', label: 'Gralha', Icon: marca('gralha-passaro', 'gralha-passaro', true), C: Gralha },
-  { id: 'pessoal', label: 'Pessoal', Icon: Heart, C: Pessoal },
-  { id: 'routines', label: 'Rotinas', Icon: Repeat, C: Routines },
+  { id: 'pessoal', label: 'Pessoal', Icon: linha(Heart), C: Pessoal },
+  { id: 'routines', label: 'Rotinas', Icon: linha(Repeat), C: Routines },
 ];
 
 // menu lateral recolhido ou aberto (lembra a escolha neste aparelho)
@@ -131,16 +139,18 @@ function Shell() {
         </div>
       </aside>
 
-      <main className={`mx-auto w-full min-w-0 px-4 pt-6 pb-28 sm:px-8 sm:pt-10 sm:pb-12 ${fechado ? 'max-w-6xl' : 'max-w-5xl'}`}>
-        <div className="mb-3 flex justify-end sm:hidden"><SyncDot sync={sync} dark /></div>
-        <Page go={setTab} sub={sub} setSub={setSub} />
+      <main className={`relative mx-auto w-full min-w-0 px-4 pt-7 pb-28 sm:px-8 sm:pt-10 sm:pb-12 ${fechado ? 'max-w-6xl' : 'max-w-5xl'}`}>
+        <div className="pointer-events-none absolute top-2 right-4 sm:hidden"><SyncDot sync={sync} dark /></div>
+        <Suspense fallback={<Carregando />}>
+          <Page go={setTab} sub={sub} setSub={setSub} />
+        </Suspense>
         {revisao && <Revisao item={revisao.id ? revisao : null} go={setTab} onClose={() => setRevisao(null)} />}
       </main>
 
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pt-1.5 backdrop-blur sm:hidden">
         {TABS.map(({ id, label, Icon }) => (
           <button key={id} onClick={() => setTab(id)} className={`relative flex min-w-0 flex-col items-center gap-1 py-1 text-xs font-medium ${tab === id ? 'text-ink' : 'text-slate-400'}`}>
-            <Icon size={20} strokeWidth={tab === id ? 2.2 : 1.8} escuro />
+            <Icon size={20} strokeWidth={tab === id ? 2.2 : 1.8} escuro ativo={tab === id} />
             {label}
             {badge(id) && <span className="absolute top-0 right-1/4 rounded-full bg-red-500 px-1.5 text-xs font-semibold text-white">{badge(id)}</span>}
           </button>
@@ -149,6 +159,8 @@ function Shell() {
     </div>
   );
 }
+
+export const Carregando = () => <div className="py-16 text-center text-sm text-slate-400">Carregando…</div>;
 
 const SYNC = {
   loading: ['bg-slate-400', 'carregando…'],
@@ -185,7 +197,12 @@ export default function App() {
 
   // Página da Lolis: link secreto, sem login (…/#lolis=TOKEN)
   const tokenLolis = (location.hash.match(/^#lolis=([a-f0-9]{20,})/) || [])[1];
-  if (tokenLolis) return <LolisPublica token={tokenLolis} />;
+  if (tokenLolis)
+    return (
+      <Suspense fallback={<Carregando />}>
+        <LolisPublica token={tokenLolis} />
+      </Suspense>
+    );
 
   // Só no computador de desenvolvimento: localhost:5190/#demo abre sem login, para testes.
   if (import.meta.env.DEV && location.hash === '#demo')
