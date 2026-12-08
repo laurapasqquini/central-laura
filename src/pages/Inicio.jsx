@@ -11,6 +11,7 @@ import { frenteDoAviso } from '../components/ListaDoDia';
 import { AvisoPontoLolis, LinhaPontoLolis } from '../components/PontoLolis';
 import { RemediosHoje } from './Saude';
 import { remediosDoDia } from '../lib/saude';
+import { CartaoFaxina, Faxina, ehParada } from '../components/Faxina';
 
 const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 const TONE_DOT = { red: 'bg-red-500', amber: 'bg-amber-500', violet: 'bg-violet-500', sky: 'bg-sky-500' };
@@ -21,11 +22,15 @@ export default function Inicio({ go }) {
   const { state, addTask } = useStore();
   const [editing, setEditing] = useState(null);
   const [verDicas, setVerDicas] = useState(false);
+  const [faxina, setFaxina] = useState(false);
   const ref = today();
   const todos = { area: 'all', who: 'all' };
   const minha = (x) => x.who !== 'lolis';
 
-  const atrasadas = buildOverdue(state, todos, ref).filter(minha);
+  const todasAtrasadas = buildOverdue(state, todos, ref).filter(minha);
+  // paradas há mais de 2 semanas saem do foco e vão pra faxina
+  const paradas = todasAtrasadas.filter((x) => ehParada(x, ref));
+  const atrasadas = todasAtrasadas.filter((x) => !ehParada(x, ref));
   const hoje = buildDay(state, ref, todos).filter((x) => x.kind !== 'marco');
   const meusHoje = hoje.filter(minha);
   const parados = pedidosParados(state, ref);
@@ -41,7 +46,7 @@ export default function Inicio({ go }) {
   // um cartão por frente
   const frente = (area) => {
     const abertas = meusHoje.filter((x) => x.area === area && ehTarefa(x) && !x.done).length;
-    const atr = atrasadas.filter((x) => x.area === area).length;
+    const atr = todasAtrasadas.filter((x) => x.area === area).length;
     const urg = meusHoje.filter((x) => x.area === area && x.urgent && !x.done).length;
     return { abertas, atr, urg };
   };
@@ -81,7 +86,7 @@ export default function Inicio({ go }) {
         {meusHoje.length > 0 && (
           <div className="w-40 space-y-1 text-right">
             <div className="text-xs font-medium text-slate-500">{feitosHoje} de {meusHoje.length} feitos hoje</div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2 overflow-hidden rounded-full bg-slate-200">
               <div className="h-full rounded-full bg-emerald-700 transition-all duration-500" style={{ width: `${pct}%` }} />
             </div>
           </div>
@@ -138,6 +143,8 @@ export default function Inicio({ go }) {
           <p className="rounded-xl bg-white/10 px-3 py-3 text-sm font-medium text-white">Nada atrasado nem urgente. Bom momento para adiantar algo do Plano. 🌱</p>
         )}
       </section>
+
+      <CartaoFaxina itens={paradas} onAbrir={() => setFaxina(true)} />
 
       {/* ---------- Frentes ---------- */}
       <div className="grid grid-cols-3 divide-x divide-slate-100 overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
@@ -226,6 +233,7 @@ export default function Inicio({ go }) {
       </div>
 
       {editing && <TaskModal id={editing} onClose={() => setEditing(null)} />}
+      {faxina && <Faxina itens={paradas} onClose={() => setFaxina(false)} />}
     </div>
   );
 }

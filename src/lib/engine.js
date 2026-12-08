@@ -78,6 +78,7 @@ const fromTask = (t, projects, state) => ({
   phase: t.phase,
   notes: t.notes,
   hub: !!t.hub,
+  hubLaura: !!t.hubLaura,
   hubPath: t.hubPath,
   hubCriadoEm: t.hubCriadoEm || null,
   anexos: t.anexos?.length ? t.anexos : undefined,

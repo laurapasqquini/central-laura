@@ -64,7 +64,7 @@ export default function ListaDoDia({ area }) {
               <h2 className="text-xl font-bold text-ink">Hoje</h2>
               <p className="text-sm font-medium text-slate-500">{folgaHoje ? `Folga: ${folgaDe(state, ref) || 'fim de semana'} 🌴` : `${feitos} de ${doable.length} feitos`}</p>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2 overflow-hidden rounded-full bg-slate-200">
               <div className="h-full rounded-full bg-emerald-700 transition-all duration-500" style={{ width: `${pct}%` }} />
             </div>
             {/* Gralha e Pessoal são só da Lau: sem filtro de Lolis */}
