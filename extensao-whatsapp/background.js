@@ -74,6 +74,8 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     : msg.tipo === 'expansao' ? enviar({ texto: JSON.stringify(msg.dados), contato: 'RANKEN Hub · Expansão' }, 'expansao')
     : msg.tipo === 'pagantes' ? enviar({ texto: JSON.stringify(msg.dados), contato: 'RANKEN Hub · Atletas' }, 'pagantes')
     : msg.tipo === 'inadimplentes' ? enviar({ texto: JSON.stringify(msg.dados), contato: 'RANKEN Hub · Cobranças' }, 'inadimplentes')
+    : msg.tipo === 'extrato' ? enviar({ texto: msg.dados.texto, contato: `Gmail · ${msg.dados.nome}` }, 'extrato')
+    : msg.tipo === 'puxar-faturas' ? abrirGmail()
     : msg.tipo === 'hub-concluir-lista' ? listaConcluir()
     : Promise.resolve();
   run.then((r) => responder({ ok: true, ...r }), (e) => responder({ ok: false, erro: e.message }));
@@ -105,11 +107,26 @@ const HUB = 'https://ranken-financeiro.vercel.app';
 const garantirAlarme = () => chrome.alarms.create('equipeLolis', { periodInMinutes: 10, delayInMinutes: 1 });
 chrome.runtime.onInstalled.addListener(garantirAlarme);
 chrome.runtime.onStartup.addListener(garantirAlarme);
+// Gmail pessoal: extratos do Nubank (fatura do cartão e conta) vão sozinhos para o Financeiro da Central
+async function abrirGmail() {
+  const { gmailConta = 1 } = await chrome.storage.local.get('gmailConta');
+  await chrome.storage.local.set({ gmailPedido: Date.now() });
+  chrome.tabs.create({ url: `https://mail.google.com/mail/u/${gmailConta}/#search/${encodeURIComponent('from:nubank has:attachment newer_than:70d')}`, active: false });
+}
+
 chrome.alarms.onAlarm.addListener(async (a) => {
   if (a.name !== 'equipeLolis') return;
   const agora = new Date();
   const dia = agora.toLocaleDateString('sv-SE');
   const minutos = agora.getHours() * 60 + agora.getMinutes();
+  // extratos do Nubank no Gmail: uma vez por dia, a partir das 9h
+  if (minutos >= 9 * 60 && minutos < 22 * 60) {
+    const { sessao: sg, autoGmail } = await chrome.storage.local.get(['sessao', 'autoGmail']);
+    if (sg && autoGmail !== dia) {
+      await chrome.storage.local.set({ autoGmail: dia });
+      await abrirGmail();
+    }
+  }
   // 6x0 6x0: toda quarta a partir das 13h (antes da Lolis entrar), uma vez no dia
   if (agora.getDay() === 3 && minutos >= 13 * 60) {
     const { sessao: s6, auto6x0v2 } = await chrome.storage.local.get(['sessao', 'auto6x0v2']);

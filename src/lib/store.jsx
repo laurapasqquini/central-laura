@@ -8,7 +8,7 @@ import { buildAgenda, dadosPaginaLolis, postsSorteio, brindesDoDia, ID_LEMBRETES
 import { apagarAnexos, linksAnexos } from './anexos';
 import { INDICADORES_PADRAO } from './chefes';
 import { CALENDARIOS } from '../data/calendarios';
-import { jaExiste, chaveDe, lerCSV } from './financas';
+import { jaExiste, chaveDe, lerCSV, lerPDF } from './financas';
 import { aplicarHubLaura } from './hubLaura.js';
 import { planoInicial } from './plano';
 import { mensagemParcela2, pagaEmDuas, dataFechamento } from './gralha';
@@ -626,6 +626,17 @@ export function StoreProvider({ user, children }) {
     const puxarEntrada = async () => {
       const { data: rows } = await supabase.from('entrada').select('*').order('created_at');
       if (!alive || !rows?.length) return;
+      // extrato em PDF que chegou do e-mail (a extensão manda "pdf-base64:..."): lê antes, porque ler PDF é assíncrono
+      const pdfsLidos = {};
+      for (const r of rows.filter((x) => x.conta === 'extrato' && x.texto.startsWith('pdf-base64:'))) {
+        try {
+          const bin = Uint8Array.from(atob(r.texto.slice(11)), (c) => c.charCodeAt(0));
+          pdfsLidos[r.id] = await lerPDF(bin.buffer);
+        } catch {
+          /* PDF que não é extrato da conta do Nubank: ignora */
+        }
+      }
+      if (!alive) return;
       setState((s0) => {
         // números do Hub (Beach Tênis): vão para Plano › Números da semana, no dia em que chegaram
         let s = s0;
@@ -830,7 +841,9 @@ export function StoreProvider({ user, children }) {
         // extratos que chegaram por fora (ex.: CSV da fatura do Nubank puxado do Gmail): entram no Financeiro
         for (const r of rows.filter((x) => x.conta === 'extrato')) {
           try {
-            s = mesclarFinancas(s, lerCSV(r.texto), '', null, null);
+            const pdf = pdfsLidos[r.id];
+            if (pdf && !pdf.custodia) s = mesclarFinancas(s, pdf, pdf.nome || '', null, pdf.saldo || null);
+            else if (!r.texto.startsWith('pdf-base64:')) s = mesclarFinancas(s, lerCSV(r.texto), '', null, null);
           } catch {
             /* CSV que não é do Nubank/PicPay: ignora */
           }

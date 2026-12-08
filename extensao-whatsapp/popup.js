@@ -21,6 +21,14 @@ $('login').addEventListener('submit', (e) => {
 });
 $('conta').addEventListener('change', () => chrome.storage.local.set({ conta: $('conta').value }));
 $('sair').addEventListener('click', () => chrome.runtime.sendMessage({ tipo: 'sair' }, mostrar));
+// extratos do Nubank no Gmail: roda sozinho 1x por dia; o botão força agora
+$('faturas').addEventListener('click', () => {
+  chrome.runtime.sendMessage({ tipo: 'puxar-faturas' });
+  $('faturasInfo').textContent = 'Abrindo o Gmail em segundo plano… em ~1 min os extratos novos aparecem no Financeiro.';
+});
+chrome.storage.local.get('gmailUltima').then(({ gmailUltima: u }) => {
+  if (u) $('faturasInfo').textContent = `Última busca: ${new Date(u.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${u.enviados} extrato(s) novo(s)`;
+});
 mostrar();
 
 // Computador da Lolis: guarda só o código do link da página dela (sem a senha da Laura)
