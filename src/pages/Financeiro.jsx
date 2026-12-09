@@ -61,7 +61,7 @@ export default function Financeiro() {
   // contas fixas deste mês e do próximo que ainda não foram pagas (para o ciclo do salário)
   const mesAtual = today().slice(0, 7);
   const contasProx = (state.contas || [])
-    .filter((c) => c.ativo !== false && Number(c.valor) > 0)
+    .filter((c) => c.ativo !== false && Number(c.valor) > 0 && c.pagamento !== 'cartao') // a do cartão já entra na fatura
     .flatMap((c) => [mesAtual, somaMes(mesAtual, 1)].map((m) => ({ data: vencimentoConta(state, c, m), valor: Number(c.valor), id: c.id, nome: c.nome })))
     .filter((x) => !state.routineDone?.[`conta:${x.id}:${x.data}`]);
 

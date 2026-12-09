@@ -911,6 +911,8 @@ export function itemLolis(state, date) {
 
 // ── Contas fixas pessoais: aparecem no dia do vencimento (fim de semana/feriado: no dia útil anterior) ──
 const brlConta = (n) => Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// como a conta é paga: 'manual' (ela paga: vira tarefa e aviso), 'cartao' (cai sozinha na fatura) ou 'debito' (débito automático na conta)
+export const ehAutomatica = (c) => c.pagamento === 'cartao' || c.pagamento === 'debito';
 export function vencimentoConta(state, c, mes) {
   const [y, m] = mes.split('-').map(Number);
   const ultimo = new Date(y, m, 0).getDate();
@@ -922,7 +924,7 @@ export function contasDoDia(state, date) {
   const [y, m] = date.split('-').map(Number);
   const meses = [date.slice(0, 7), `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}`];
   for (const c of state.contas || []) {
-    if (c.ativo === false) continue;
+    if (c.ativo === false || ehAutomatica(c)) continue; // automática (cartão/débito): não precisa lembrar
     for (const mes of meses) {
       if (vencimentoConta(state, c, mes) !== date) continue;
       out.push({
