@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore, STAGES } from '../lib/store';
+import { FORNECEDORES, fornecedorDe, pctGL, pctMedioGL, comissaoPeriodo, premioGL, PREMIO_GL } from '../lib/gralha';
+import Comparar, { trocarItens } from './GralhaComparar';
 import { cfgComissao, comissaoDe, dataFechamento, valoresPedido, resumoAtivacoes, cidadesConhecidas, cidadeDe, mensagemParcela2, pagaEmDuas, telefoneDe } from '../lib/gralha';
 import { brl, priceFor, search, searchMany, detalhe, totals, mensagem, mensagemTabela, faixasLabel, isMaringa, prazoUteis, faixaMaior, dataBR } from '../lib/gralha';
 import { fmtCurto, relativo, today, addDays } from '../lib/dates';
@@ -13,7 +15,7 @@ import { PraFazer, Clientes, SegundaParcela, uteisRestantes, grupoDoPedido } fro
 function useCatalogo() {
   const [cat, setCat] = useState(null);
   useEffect(() => {
-    import('../data/gralha.json').then((m) => setCat(m.default));
+    Promise.all([import('../data/gralha.json'), import('../data/gl.json')]).then(([a, b]) => setCat({ ...a.default, produtos: [...a.default.produtos, ...b.default.produtos] }));
   }, []);
   return cat;
 }
@@ -29,7 +31,7 @@ export default function Gralha() {
       <AbasTopo
         area="gralha"
         titulo="Gralha Azul"
-        detalhe={<>Orçamento em segundos e cada pedido acompanhado até o contrato.{cat && <span className="opacity-70"> · {cat.produtos.length} produtos da planilha</span>}</>}
+        detalhe={<>Orçamento em segundos e cada pedido acompanhado até o contrato.{cat && <span className="opacity-70"> · {cat.produtos.filter((p) => p.forn !== 'gl').length} produtos da Gralha e {cat.produtos.filter((p) => p.forn === 'gl').length} da GL</span>}</>}
         abas={[{ id: 'novo', label: '+ Novo orçamento' }, { id: 'pedidos', label: `Pedidos${abertos ? ` (${abertos})` : ''}` }, { id: 'clientes', label: 'Clientes' }, { id: 'tarefas', label: 'Tarefas' }]}
         valor={view.startsWith('cliente') ? 'clientes' : view.startsWith('duplicar:') ? 'novo' : /^(contrato|editar):/.test(view) ? 'pedidos' : view}
         onChange={setView}
@@ -40,6 +42,8 @@ export default function Gralha() {
         <Clientes aberto={view.startsWith('cliente:') ? view.slice(8) : null} onAbrir={(id) => setView(id ? `cliente:${id}` : 'clientes')} onDuplicar={(id) => setView(`duplicar:${id}`)} />
       ) : !cat ? (
         <Empty>Carregando catálogo…</Empty>
+      ) : view.startsWith('contrato:') && (state.pedidos || []).some((p) => p.id === view.slice(9) && fornecedorDe(p) === 'gl') ? (
+        <Empty>O contrato da GL entra na central quando você mandar o modelo deles. Por enquanto, marque o pedido como "Contrato enviado" quando fechar.</Empty>
       ) : view.startsWith('contrato:') && (state.pedidos || []).some((p) => p.id === view.slice(9)) ? (
         <Contrato key={view} pedido={state.pedidos.find((p) => p.id === view.slice(9))} cat={cat} onVoltar={() => setView('pedidos')} />
       ) : view.startsWith('editar:') && (state.pedidos || []).some((p) => p.id === view.slice(7)) ? (
@@ -64,11 +68,13 @@ export default function Gralha() {
 // Novo orçamento, edição de um pedido já salvo (pedido = o pedido a editar)
 // ou cópia de um antigo (base: vêm produtos, cidade, frete e ativação; nome e data especial em branco)
 function Novo({ cat, onSaved, pedido, base }) {
-  const { addPedido, updatePedido } = useStore();
+  const { addPedido, updatePedido, setGralhaCfg } = useStore();
   const [q, setQ] = useState('');
   const [aba, setAba] = useState('');
   const origem = pedido || base;
   const [modo, setModo] = useState(origem?.tipo || 'qtd'); // qtd | tabela
+  const [fornecedor, setFornecedor] = useState(fornecedorDe(origem)); // gralha | gl
+  const [aviso, setAviso] = useState('');
   const [itens, setItens] = useState(() =>
     (origem?.itens || []).filter((it) => cat.produtos.some((p) => p.id === it.prodId)).map((it) => ({ key: crypto.randomUUID().slice(0, 6), ...it })),
   );
@@ -84,17 +90,29 @@ function Novo({ cat, onSaved, pedido, base }) {
   const cidades = useMemo(() => cidadesConhecidas((state.pedidos || []).filter((p) => p.id !== pedido?.id)), [state.pedidos, pedido]);
   const cidadeSalva = cidadeDe(cidades, cidade);
   const [copied, setCopied] = useState(false);
-  const abas = useMemo(() => [...new Set(cat.produtos.map((p) => p.aba))], [cat]);
+  const doForn = useMemo(() => cat.produtos.filter((p) => fornecedorDe(p) === fornecedor), [cat, fornecedor]);
+  const abas = useMemo(() => [...new Set(doForn.map((p) => p.aba))], [doForn]);
   const groups = useMemo(() => {
-    if (q.trim()) return searchMany(cat.produtos, q, aba).map((g) => ({ ...g, results: g.results.slice(0, 12) }));
-    return aba ? [{ termo: '', results: search(cat.produtos, '', aba) }] : [];
-  }, [cat, q, aba]);
+    if (q.trim()) return searchMany(doForn, q, aba).map((g) => ({ ...g, results: g.results.slice(0, 12) }));
+    return aba ? [{ termo: '', results: search(doForn, '', aba) }] : [];
+  }, [doForn, q, aba]);
+  const cfg = cfgComissao(state);
+  const ehGL = fornecedor === 'gl';
+  // trocar de fornecedor: cada item vira o equivalente mais barato do outro; o que não tem, sai
+  const trocar = (v) => {
+    if (v === fornecedor) return;
+    const { novos, sem } = trocarItens(itens, cat.produtos);
+    setItens(novos);
+    setFornecedor(v);
+    setAba('');
+    setAviso(sem.length ? `Saíram por não ter na ${FORNECEDORES[v].nome}: ${sem.join(', ')}.` : '');
+  };
   const added = new Set(itens.map((i) => i.prodId));
 
-  const freteNum = isMaringa(cidade) ? 0 : parseFloat(String(frete).replace(',', '.')) || 0;
+  const freteNum = !ehGL && isMaringa(cidade) ? 0 : parseFloat(String(frete).replace(',', '.')) || 0;
   const { linhas, produtosTotal, descontoFaixa, faixaTexto, desconto: descontoR, total, aVista } = totals(itens, cat.produtos, freteNum, desconto);
   const tabela = modo === 'tabela';
-  const msg = !itens.length ? '' : tabela ? mensagemTabela({ cliente, cidade, itens, produtos: cat.produtos, descontoTexto: desconto, ativacao: ativacao.trim(), envioAte }) : mensagem({ cliente, cidade, itens, produtos: cat.produtos, frete: freteNum, descontoTexto: desconto, ativacao: ativacao.trim(), envioAte });
+  const msg = !itens.length ? '' : tabela ? mensagemTabela({ cliente, cidade, itens, produtos: cat.produtos, descontoTexto: desconto, ativacao: ativacao.trim(), envioAte, fornecedor }) : mensagem({ cliente, cidade, itens, produtos: cat.produtos, frete: freteNum, descontoTexto: desconto, ativacao: ativacao.trim(), envioAte, fornecedor });
 
   const add = (p) => {
     setItens((xs) => [...xs, { key: crypto.randomUUID().slice(0, 6), prodId: p.id, qtd: Math.max(p.minimo || 1, 1) }]);
@@ -112,7 +130,7 @@ function Novo({ cat, onSaved, pedido, base }) {
   };
 
   const salvar = () => {
-    const dados = { cliente: cliente.trim() || 'Cliente sem nome', cidade, tipo: modo, itens: itens.map(({ prodId, qtd, precoManual, faixaMaior }) => ({ prodId, qtd, ...(precoManual != null ? { precoManual } : {}), ...(faixaMaior && !tabela ? { faixaMaior } : {}) })), frete: freteNum, total: tabela ? null : total, mensagem: msg, ativacao: ativacao.trim(), descontoTexto: desconto.trim(), desconto: tabela ? 0 : descontoR, descontoFaixa: tabela ? 0 : descontoFaixa, envioAte, telefone: telefone.trim() };
+    const dados = { cliente: cliente.trim() || 'Cliente sem nome', cidade, tipo: modo, itens: itens.map(({ prodId, qtd, precoManual, faixaMaior }) => ({ prodId, qtd, ...(precoManual != null ? { precoManual } : {}), ...(faixaMaior && !tabela ? { faixaMaior } : {}) })), frete: freteNum, total: tabela ? null : total, mensagem: msg, ativacao: ativacao.trim(), descontoTexto: desconto.trim(), desconto: tabela ? 0 : descontoR, descontoFaixa: tabela ? 0 : descontoFaixa, envioAte, telefone: telefone.trim(), fornecedor, pctComissao: ehGL ? pctMedioGL(linhas, cfg) : null };
     // editando: atualiza o mesmo pedido (mantém a etapa e o histórico)
     if (pedido) updatePedido(pedido.id, { ...dados, editadoEm: today() });
     else addPedido(dados);
@@ -122,6 +140,16 @@ function Novo({ cat, onSaved, pedido, base }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
+        <Segmented
+          value={fornecedor}
+          onChange={trocar}
+          options={[
+            ['gralha', '🐦 Gralha Azul', 'bg-sky-600 text-white ring-transparent'],
+            ['gl', 'GL Confecções', 'bg-emerald-700 text-white ring-transparent'],
+          ]}
+        />
+        {aviso && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{aviso}</p>}
+        {ehGL && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">GL: pedido mínimo de 40 peças (25 no inverno), frete à parte, prazo em dias corridos depois de aprovar o layout. Sua comissão é de 5% a 7% por produto, mais {brl(PREMIO_GL.valor)} a cada {brl(PREMIO_GL.a_cada)} vendidos.</p>}
         <Segmented
           value={modo}
           onChange={setModo}
@@ -213,7 +241,18 @@ function Novo({ cat, onSaved, pedido, base }) {
                 <span className="ml-auto font-bold text-ink">{brl(l.subtotal)}</span>
               </div>
               {abaixoMinimo && <p className="rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-600">Abaixo do pedido mínimo ({l.p.minimo} peças).</p>}
-              {l.precoManual == null && (
+              {ehGL && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="text-slate-500">Sua comissão neste produto:</span>
+                  {[5, 6, 7].map((v) => (
+                    <button key={v} onClick={() => setGralhaCfg({ glPct: { ...(cfg.glPct || {}), [l.prodId]: v } })} className={`rounded-full px-2 py-0.5 font-bold ring-1 ${pctGL(cfg, l.prodId) === v ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-500 ring-slate-200'}`}>
+                      {v}%
+                    </button>
+                  ))}
+                  <b className="ml-auto text-emerald-700">{brl((l.subtotal * pctGL(cfg, l.prodId)) / 100)}</b>
+                </div>
+              )}
+              {!ehGL && l.precoManual == null && (
                 <BotaoFaixa ligado={!!l.faixaMaior} topo={faixaMaior(l.p)} unit={l.unit} qtd={l.qtd} onToggle={() => setItens((xs) => xs.map((x) => (x.key === l.key ? { ...x, faixaMaior: !x.faixaMaior } : x)))} />
               )}
               {proxima && !abaixoMinimo && !l.descFaixa && (
@@ -226,6 +265,8 @@ function Novo({ cat, onSaved, pedido, base }) {
             </div>
           );
         })}
+
+        {itens.length > 0 && !tabela && <Comparar linhas={linhas} fornecedor={fornecedor} produtos={cat.produtos} freteNum={freteNum} cidade={cidade} onTrocar={() => trocar(ehGL ? 'gralha' : 'gl')} />}
 
         {itens.length > 0 && (
           <div className="space-y-2 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
@@ -262,14 +303,14 @@ function Novo({ cat, onSaved, pedido, base }) {
           <div className="space-y-2 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="text-slate-500">Frete</span>
-              {isMaringa(cidade) ? (
+              {!ehGL && isMaringa(cidade) ? (
                 <Pill className="bg-emerald-50 text-emerald-700 ring-emerald-200">grátis (Maringá)</Pill>
               ) : (
                 <input className={`${inputBase} w-36 text-right`} placeholder="R$ (opcional)" value={frete} onChange={(e) => setFrete(e.target.value)} />
               )}
             </div>
             {/* fretes já passados para esta cidade: referência (o valor muda com o volume) */}
-            {!isMaringa(cidade) && cidadeSalva?.fretes.length > 0 && (
+            {!(isMaringa(cidade) && !ehGL) && cidadeSalva?.fretes.length > 0 && (
               <div className="space-y-1 rounded-lg bg-sky-50 px-2.5 py-2 text-xs text-sky-800">
                 <div className="font-semibold">Fretes já passados para {cidadeSalva.nome}:</div>
                 {cidadeSalva.fretes.slice(0, 3).map((f, i) => (
@@ -288,7 +329,11 @@ function Novo({ cat, onSaved, pedido, base }) {
             {descontoFaixa > 0 && <Row label={`Desconto · ${faixaTexto}`} value={`−${brl(descontoFaixa)}`} />}
             {descontoR > 0 && <Row label={`Desconto${ativacao.trim() ? ` · ${ativacao.trim()}` : ''}`} value={`−${brl(descontoR)}`} />}
             <Row label="Total" value={brl(total)} strong />
-            <Row label="Se pedirem desconto: à vista (5% off nos produtos)" value={brl(aVista)} />
+            {ehGL ? (
+              <Row label={`Sua comissão (${pctMedioGL(linhas, cfg)}% dos produtos)`} value={brl(((produtosTotal - descontoFaixa - descontoR) * pctMedioGL(linhas, cfg)) / 100)} />
+            ) : (
+              <Row label="Se pedirem desconto: à vista (5% off nos produtos)" value={brl(aVista)} />
+            )}
           </div>
         )}
       </div>
@@ -382,10 +427,13 @@ function Pedidos({ onContrato, onEditar, onDuplicar, onCliente }) {
   const cfg = cfgComissao(state);
   const parados = Object.fromEntries(pedidosParados(state).map((p) => [p.id, p.dias]));
   const mes = today().slice(0, 7);
-  const fechadosMes = pedidos.filter((p) => p.stage !== 'perdido' && (dataFechamento(p) || '').startsWith(mes));
-  const comissaoMes = fechadosMes.reduce((s, p) => s + comissaoDe(p, cfg), 0);
-  const ano = today().slice(0, 4);
-  const comissaoAno = pedidos.filter((p) => p.stage !== 'perdido' && (dataFechamento(p) || '').startsWith(ano)).reduce((s, p) => s + comissaoDe(p, cfg), 0);
+  // comissão = Gralha + GL + prêmios da GL alcançados no período
+  const doMes = comissaoPeriodo(pedidos, cfg, mes);
+  const fechadosMes = doMes.fechados;
+  const comissaoMes = doMes.total;
+  const comissaoGLMes = fechadosMes.filter((p) => fornecedorDe(p) === 'gl').reduce((s, p) => s + comissaoDe(p, cfg), 0) + doMes.premios;
+  const comissaoAno = comissaoPeriodo(pedidos, cfg, today().slice(0, 4)).total;
+  const pg = premioGL(pedidos);
   const abertos = pedidos.filter((p) => ['enviado', 'arte', 'aprovacao'].includes(p.stage) && p.total != null);
   const possivel = abertos.reduce((s, p) => s + comissaoDe(p, cfg), 0);
 
@@ -410,6 +458,12 @@ function Pedidos({ onContrato, onEditar, onDuplicar, onCliente }) {
               {fechadosMes.length} {fechadosMes.length === 1 ? 'pedido fechado' : 'pedidos fechados'} no mês
               {possivel > 0 && ` · + ${brl(possivel)} se os ${abertos.length} em aberto fecharem`}
             </div>
+            {(comissaoGLMes > 0 || pg.vendido > 0) && (
+              <div className="text-xs text-sky-100">
+                🐦 Gralha <b className="text-white">{brl(comissaoMes - comissaoGLMes)}</b> · GL <b className="text-white">{brl(comissaoGLMes)}</b>
+                {doMes.premios > 0 && ` (com ${brl(doMes.premios)} de prêmio)`} · GL vendido: {brl(pg.vendido)}, faltam <b className="text-white">{brl(pg.falta)}</b> pro próximo prêmio de {brl(PREMIO_GL.valor)}
+              </div>
+            )}
             <div className="mt-1 text-xs text-sky-100">
               No ano: <b className="text-white">{brl(comissaoAno)}</b>
               {taxa != null && (
@@ -423,7 +477,7 @@ function Pedidos({ onContrato, onEditar, onDuplicar, onCliente }) {
           {/* ajustes discretos: um botãozinho que abre % da comissão, base e meta */}
           <div className="flex flex-col items-end gap-1.5 text-xs text-sky-100">
             <button onClick={() => setAjustes(!ajustes)} className="rounded-full bg-white/15 px-2.5 py-0.5 font-semibold hover:bg-white/25">
-              ⚙️ {cfg.comissao}% {cfg.base === 'produtos' ? 'dos produtos' : 'do total'}
+              ⚙️ Gralha {cfg.comissao}% {cfg.base === 'produtos' ? 'dos produtos' : 'do total'} · GL 5–7%
               {Number(cfg.meta) > 0 ? ` · meta ${brl(Number(cfg.meta))}` : ' · definir meta'}
             </button>
             {ajustes && (
@@ -559,6 +613,7 @@ function CartaoPedido({ p, cfg, parado, onContrato, onEditar, onDuplicar, onClie
       <div className="flex items-start justify-between gap-3">
         <button onClick={() => setAberto(!aberto)} className="min-w-0 text-left">
           <div className="font-bold text-slate-800">
+            {fornecedorDe(p) === 'gl' && <span className="mr-1.5 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-bold text-white">GL</span>}
             {p.cliente}
             {parado && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">parado há {parado} dias</span>}
           </div>
@@ -587,9 +642,11 @@ function CartaoPedido({ p, cfg, parado, onContrato, onEditar, onDuplicar, onClie
             → {next.id === 'contrato' ? 'Contrato enviado (fechado ✅)' : next.label}
           </button>
         )}
-        <button onClick={() => onContrato(p.id)} className="rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-white">
-          📄 {p.contrato ? 'Continuar contrato' : 'Contrato'}
-        </button>
+        {fornecedorDe(p) === 'gralha' && (
+          <button onClick={() => onContrato(p.id)} className="rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-white">
+            📄 {p.contrato ? 'Continuar contrato' : 'Contrato'}
+          </button>
+        )}
         <button onClick={() => onEditar(p.id)} className="rounded-xl px-3 py-1.5 text-xs font-bold text-sky-600 ring-1 ring-sky-200">
           ✏️ Editar orçamento
         </button>
@@ -666,6 +723,7 @@ function ListaPorMes({ pedidos, cfg, tipo, onContrato, onEditar, onDuplicar, onC
         <span className="w-12 shrink-0 text-xs text-slate-400">{fmtCurto(dataDe(p)).replace(/^[^,]+, /, '')}</span>
         <span className="min-w-0 flex-1 truncate font-semibold text-slate-800">
           {/* venda registrada pelo Pix da comissão (sem cliente): nome mais limpo */}
+          {fornecedorDe(p) === 'gl' && <span className="mr-1.5 rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] font-bold text-white">GL</span>}
           {/^Venda \(Pix comiss[aã]o (\d{2}\/\d{2})\)$/.test(p.cliente) ? `💸 Pix da comissão · ${p.cliente.match(/\d{2}\/\d{2}/)[0]}` : p.cliente}
           {p.cidade && <span className="font-normal text-slate-400"> · {p.cidade}</span>}
           {tipo === 'perdido' && p.motivoPerda && <span className="font-normal text-slate-400"> · {p.motivoPerda}</span>}
@@ -676,7 +734,7 @@ function ListaPorMes({ pedidos, cfg, tipo, onContrato, onEditar, onDuplicar, onC
       {linha === p.id && tipo === 'fechado' && (p.historico ? <DataVendaAntiga p={p} /> : <PosVenda p={p} />)}
       {linha === p.id && (
         <div className="mt-2 flex flex-wrap gap-2 pb-1">
-          {tipo === 'fechado' && !p.historico && (
+          {tipo === 'fechado' && !p.historico && fornecedorDe(p) === 'gralha' && (
             <button onClick={() => onContrato(p.id)} className="rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-white">
               📄 Ver contrato
             </button>

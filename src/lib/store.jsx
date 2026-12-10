@@ -400,7 +400,7 @@ const PRAZO_PRODUCAO = 30;
 function tarefasDoContrato(s, ped, data) {
   const out = [];
   if (!s.tasks.some((t) => t.pedidoPos === ped.id && /produção e envio/i.test(t.title)))
-    out.push({ id: uid(), title: `Conferir produção e envio: ${ped.cliente}`, area: 'gralha', who: 'laura', urgent: false, due: addDays(data, PRAZO_PRODUCAO - 3), done: false, createdAt: data, postponed: 0, notes: 'Prazo de produção de 20 a 30 dias. Com o pedido pronto, mande a cobrança da 2ª parcela antes do despacho (Gralha › Pedidos › Contratos fechados › o pedido › 💬 Mensagem de cobrança). Ao enviar, marque "Entregue".', pedidoPos: ped.id });
+    out.push({ id: uid(), title: `Conferir produção e envio: ${ped.cliente}${ped.fornecedor === 'gl' ? ' (GL)' : ''}`, area: 'gralha', who: 'laura', urgent: false, due: addDays(data, PRAZO_PRODUCAO - 3), done: false, createdAt: data, postponed: 0, notes: ped.fornecedor === 'gl' ? 'Pedido da GL Confecções: prazo de 30 dias corridos (45 para jaqueta puffer, corta-vento, calça, camisa social e pesca), contados depois de aprovar o layout e o pagamento. Confira com a GL (Lucas) e combine o frete. Ao enviar, marque "Entregue".' : 'Prazo de produção de 20 a 30 dias. Com o pedido pronto, mande a cobrança da 2ª parcela antes do despacho (Gralha › Pedidos › Contratos fechados › o pedido › 💬 Mensagem de cobrança). Ao enviar, marque "Entregue".', pedidoPos: ped.id });
   const de = recorrente(ped, data);
   if (de && !s.tasks.some((t) => t.pedidoRecorrente === ped.id)) out.push(de);
   return out;

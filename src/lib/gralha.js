@@ -61,10 +61,22 @@ export function faixasLabel(prod) {
 
 // Mensagem só com a tabela de preços (cliente ainda sem quantidade definida).
 // todo prazo de produção é em dias úteis, mesmo quando a planilha não diz
-export const prazoUteis = (t) => (t && !/úteis/i.test(t) ? `${String(t).trim()} úteis` : t);
+export const prazoUteis = (t) => (t && !/úteis|corridos/i.test(t) ? `${String(t).trim()} úteis` : t);
 
-export function mensagemTabela({ cliente, cidade, itens, produtos, descontoTexto, ativacao, envioAte }) {
-  const out = ['*ORÇAMENTO GRALHA AZUL UNIFORMES*', ''];
+// ---- Dois fornecedores: Gralha Azul (padrão) e GL Confecções ----
+export const FORNECEDORES = {
+  gralha: { nome: 'Gralha Azul', titulo: 'GRALHA AZUL UNIFORMES', curto: '🐦 Gralha' },
+  gl: { nome: 'GL Confecções', titulo: 'GL CONFECÇÕES', curto: 'GL' },
+};
+export const fornecedorDe = (p) => (p?.fornecedor === 'gl' || p?.forn === 'gl' ? 'gl' : 'gralha');
+// frete: na Gralha é grátis para Maringá; na GL o frete nunca está incluso
+const linhaFrete = (forn, cidade, frete, freteTexto) =>
+  forn === 'gralha' && isMaringa(cidade) ? 'grátis para Maringá-PR' : frete ? `${brl(frete)}${cidade ? ` (${cidade})` : ''}` : freteTexto || (forn === 'gl' ? 'não incluso, calculado conforme o endereço de entrega' : 'a calcular conforme o endereço de entrega');
+const linhaPagamento = (forn) => (forn === 'gl' ? '*Pagamento:* a combinar no fechamento do pedido' : '*Pagamento:* 50% no fechamento do pedido e 50% no envio');
+const LINHA_GL = '_Layout incluso · até 2 personalizações por peça (bordado ou silk). O prazo conta a partir da aprovação do layout e do pagamento._';
+
+export function mensagemTabela({ cliente, cidade, itens, produtos, descontoTexto, ativacao, envioAte, fornecedor = 'gralha' }) {
+  const out = [`*ORÇAMENTO ${FORNECEDORES[fornecedor].titulo}*`, ''];
   if (cliente) out.push(`Cliente: ${cliente}`, '');
   itens.forEach((it, i) => {
     const p = produtos.find((x) => x.id === it.prodId);
@@ -75,13 +87,14 @@ export function mensagemTabela({ cliente, cidade, itens, produtos, descontoTexto
     out.push('');
   });
   if (envioAte) out.push(linhaEnvio(envioAte));
-  out.push(`*Frete:* ${isMaringa(cidade) ? 'grátis para Maringá-PR' : 'a calcular conforme o endereço de entrega'}`);
+  out.push(`*Frete:* ${linhaFrete(fornecedor, cidade)}`);
+  if (fornecedor === 'gl') out.push(LINHA_GL);
   if (String(descontoTexto || '').trim()) {
     const d = String(descontoTexto).trim();
     out.push(`${rotuloDesconto(ativacao)} ${ehPorcentagem(d) ? `${d} nos produtos` : `${brl(descontoValor(d, Infinity))} no pedido`}`);
   }
   // os 5% à vista não vão no orçamento: só se o cliente pedir desconto
-  out.push('*Pagamento:* 50% no fechamento do pedido e 50% no envio', '', assinatura());
+  out.push(linhaPagamento(fornecedor), '', assinatura());
   return out.join('\n');
 }
 
@@ -121,12 +134,12 @@ export function totals(itens, produtos, frete, descontoTexto) {
 
 const rotuloDesconto = (ativacao) => `*Desconto${ativacao ? ` · ${ativacao}` : ''}:*`;
 
-export function mensagem({ cliente, cidade, itens, produtos, frete, freteTexto, descontoTexto, ativacao, envioAte }) {
+export function mensagem({ cliente, cidade, itens, produtos, frete, freteTexto, descontoTexto, ativacao, envioAte, fornecedor = 'gralha' }) {
   const { linhas, produtosTotal, descontoFaixa, faixaTexto, desconto, total } = totals(itens, produtos, frete, descontoTexto);
   // com mais de um item, vale o prazo mais longo
   const diasMax = (t) => Math.max(...(t.match(/\d+/g) || [0]).map(Number));
   const prazos = linhas.map((l) => prazoUteis(l.p.prazo)).filter(Boolean).sort((a, b) => diasMax(b) - diasMax(a)).slice(0, 1);
-  const out = ['*ORÇAMENTO GRALHA AZUL UNIFORMES*', ''];
+  const out = [`*ORÇAMENTO ${FORNECEDORES[fornecedor].titulo}*`, ''];
   if (cliente) out.push(`Cliente: ${cliente}`, '');
   linhas.forEach((l, i) => {
     out.push(`*${i + 1}) ${l.p.nome}*`);
@@ -135,13 +148,14 @@ export function mensagem({ cliente, cidade, itens, produtos, frete, freteTexto, 
   });
   if (prazos.length) out.push(`*Prazo de produção:* ${prazos.join(' / ')}`);
   if (envioAte) out.push(linhaEnvio(envioAte));
-  out.push(`*Frete:* ${isMaringa(cidade) ? 'grátis para Maringá-PR' : frete ? `${brl(frete)}${cidade ? ` (${cidade})` : ''}` : freteTexto || 'a calcular conforme o endereço de entrega'}`);
+  out.push(`*Frete:* ${linhaFrete(fornecedor, cidade, frete, freteTexto)}`);
+  if (fornecedor === 'gl') out.push(LINHA_GL);
   out.push('');
   if (desconto > 0 || descontoFaixa > 0) out.push(`Produtos: ${brl(produtosTotal)}`);
   if (descontoFaixa > 0) out.push(`*Desconto · ${faixaTexto}:* −${brl(descontoFaixa)}`);
   if (desconto > 0) out.push(`${rotuloDesconto(ativacao)} −${brl(desconto)}${ehPorcentagem(descontoTexto) ? ` (${String(descontoTexto).trim()})` : ''}`);
   // os 5% à vista não vão no orçamento: só se o cliente pedir desconto (o valor fica na tela)
-  out.push(`*Total: ${brl(total)}*`, '', '*Pagamento:* 50% no fechamento do pedido e 50% no envio', '', assinatura());
+  out.push(`*Total: ${brl(total)}${fornecedor === 'gl' && !frete ? ' + frete' : ''}*`, '', linhaPagamento(fornecedor), '', assinatura());
   return out.join('\n');
 }
 
@@ -149,7 +163,7 @@ export function mensagem({ cliente, cidade, itens, produtos, frete, freteTexto, 
 export const cfgComissao = (state) => ({ comissao: 8, base: 'total', meta: 1000, ...(state.gralhaCfg || {}) });
 
 // ---- Cobrança da 2ª parcela (PIX 50/50): mandar com o pedido pronto, para liberar o despacho ----
-export const pagaEmDuas = (p) => !p.contrato || (p.contrato.pagamento || 'pix5050') === 'pix5050';
+export const pagaEmDuas = (p) => fornecedorDe(p) === 'gralha' && (!p.contrato || (p.contrato.pagamento || 'pix5050') === 'pix5050');
 export function mensagemParcela2(p) {
   const total = valoresPedido(p).total || 0;
   const p1 = Math.round((total / 2) * 100) / 100; // mesma conta do contrato
@@ -268,10 +282,46 @@ export function resumoAtivacoes(pedidos) {
   return Object.values(por).sort((a, b) => b.vendido - a.vendido || b.orcamentos - a.orcamentos);
 }
 
+// Gralha: % configurado (8%) sobre o total. GL: % de cada produto (5% padrão, até 7%) sobre os produtos (o frete não entra)
 export const comissaoDe = (p, cfg) => {
   const v = valoresPedido(p);
+  if (fornecedorDe(p) === 'gl') return (v.produtos * (Number(p.pctComissao) || PCT_GL)) / 100;
   return ((cfg.base === 'produtos' ? v.produtos : v.total) * (Number(cfg.comissao) || 0)) / 100;
 };
+
+// ---- GL: % por produto e prêmio de R$ 1.000 a cada R$ 50 mil vendidos ----
+export const PCT_GL = 5;
+export const pctGL = (cfg, prodId) => Number(cfg.glPct?.[prodId]) || PCT_GL;
+// % médio do orçamento, pesado pelo valor de cada item (fica salvo no pedido)
+export function pctMedioGL(linhas, cfg) {
+  const base = linhas.reduce((s, l) => s + l.subtotal, 0);
+  return base ? Math.round((linhas.reduce((s, l) => s + l.subtotal * pctGL(cfg, l.prodId), 0) / base) * 100) / 100 : PCT_GL;
+}
+export const PREMIO_GL = { a_cada: 50000, valor: 1000 };
+// vendido na GL (pedidos fechados, em ordem) e os prêmios ganhos, com a data em que cada R$ 50 mil foi alcançado
+export function premioGL(pedidos) {
+  const lista = (pedidos || []).filter((p) => fornecedorDe(p) === 'gl' && p.stage !== 'perdido' && dataFechamento(p)).sort((a, b) => dataFechamento(a).localeCompare(dataFechamento(b)));
+  let vendido = 0;
+  const premios = [];
+  for (const p of lista) {
+    const antes = Math.floor(vendido / PREMIO_GL.a_cada);
+    vendido += valoresPedido(p).produtos || 0;
+    for (let k = antes + 1; k <= Math.floor(vendido / PREMIO_GL.a_cada); k++) premios.push({ data: dataFechamento(p), n: k });
+  }
+  return { vendido, premios, falta: PREMIO_GL.a_cada - (vendido % PREMIO_GL.a_cada) };
+}
+// comissão de um período ('2026-12' ou '2026'): Gralha + GL + prêmios da GL alcançados no período
+export function comissaoPeriodo(pedidos, cfg, prefixo) {
+  const fechados = (pedidos || []).filter((p) => p.stage !== 'perdido' && (dataFechamento(p) || '').startsWith(prefixo));
+  const premios = premioGL(pedidos).premios.filter((x) => x.data.startsWith(prefixo)).length * PREMIO_GL.valor;
+  return { fechados, premios, total: fechados.reduce((s, p) => s + comissaoDe(p, cfg), 0) + premios };
+}
+
+// Produtos que as duas fazem: a GL guarda quais produtos da Gralha equivalem a cada um dos dela
+export function equivalentes(prod, produtos) {
+  if (prod.forn === 'gl') return (prod.equivale || []).map((id) => produtos.find((x) => x.id === id)).filter(Boolean);
+  return produtos.filter((x) => x.forn === 'gl' && (x.equivale || []).includes(prod.id));
+}
 
 // Data em que o pedido fechou (1ª vez que foi para "fechado" ou "contrato")
 export const dataFechamento = (p) => (p.history || []).find((h) => ['fechado', 'contrato'].includes(h.stage))?.date || null;
