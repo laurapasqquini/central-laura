@@ -75,6 +75,7 @@ function Novo({ cat, onSaved, pedido, base }) {
   const [modo, setModo] = useState(origem?.tipo || 'qtd'); // qtd | tabela
   const [fornecedor, setFornecedor] = useState(fornecedorDe(origem)); // gralha | gl
   const [aviso, setAviso] = useState('');
+  const [memoria, setMemoria] = useState({}); // fornecedor -> { item: produto } de antes de trocar, para a volta trazer o mesmo produto
   const [itens, setItens] = useState(() =>
     (origem?.itens || []).filter((it) => cat.produtos.some((p) => p.id === it.prodId)).map((it) => ({ key: crypto.randomUUID().slice(0, 6), ...it })),
   );
@@ -99,9 +100,10 @@ function Novo({ cat, onSaved, pedido, base }) {
   const cfg = cfgComissao(state);
   const ehGL = fornecedor === 'gl';
   // trocar de fornecedor: cada item vira o equivalente mais barato do outro; o que não tem, sai
-  const trocar = (v) => {
+  const trocar = (v, escolhidos) => {
     if (v === fornecedor) return;
-    const { novos, sem } = trocarItens(itens, cat.produtos);
+    setMemoria((m) => ({ ...m, [fornecedor]: Object.fromEntries(itens.map((i) => [i.key, i.prodId])) }));
+    const { novos, sem } = trocarItens(itens, cat.produtos, escolhidos || memoria[v] || {});
     setItens(novos);
     setFornecedor(v);
     setAba('');
@@ -266,7 +268,7 @@ function Novo({ cat, onSaved, pedido, base }) {
           );
         })}
 
-        {itens.length > 0 && !tabela && <Comparar linhas={linhas} fornecedor={fornecedor} produtos={cat.produtos} freteNum={freteNum} cidade={cidade} onTrocar={() => trocar(ehGL ? 'gralha' : 'gl')} />}
+        {itens.length > 0 && !tabela && <Comparar linhas={linhas} fornecedor={fornecedor} produtos={cat.produtos} freteNum={freteNum} cidade={cidade} preferidos={memoria[ehGL ? 'gralha' : 'gl'] || {}} onTrocar={(esc) => trocar(ehGL ? 'gralha' : 'gl', esc)} />}
 
         {itens.length > 0 && (
           <div className="space-y-2 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
