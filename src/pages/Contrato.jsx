@@ -88,7 +88,7 @@ function contratoInicial(p, cat) {
   const prazo = Math.max(30, ...itens.map((i) => maiorNumero(cat.produtos.find((x) => x.id === i.prodId)?.prazo)));
   return {
     pedido: p.cliente || '',
-    cliente: { nome: '', doc: '', endereco: '', entrega: '', telefone: '' },
+    cliente: { nome: '', doc: '', endereco: '', entrega: '', telefone: p.telefone || '' },
     itens,
     frete: p.frete || 0,
     pagamento: 'pix5050',

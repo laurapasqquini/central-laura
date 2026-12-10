@@ -1,7 +1,7 @@
 // Gralha › Pedidos: "Pra fazer agora" e o ritmo da meta. Gralha › Clientes: a ficha de cada cliente.
 import { useState } from 'react';
 import { useStore, STAGES } from '../lib/store';
-import { agruparClientes, brl, cfgComissao, comissaoDe, dataFechamento, valoresPedido, mensagemParcela2, pagaEmDuas } from '../lib/gralha';
+import { agruparClientes, brl, cfgComissao, comissaoDe, dataFechamento, valoresPedido, mensagemParcela2, pagaEmDuas, telefoneDe } from '../lib/gralha';
 import { addDays, fmtCurto, lastDayOfMonth, today } from '../lib/dates';
 import { dataEfetiva, isWorkday } from '../lib/engine';
 import { Empty, inputBase, CopiarNumero } from '../components/ui';
@@ -64,7 +64,7 @@ function CartaoParcela2({ p, previsao, aberto, onAbrir }) {
   const v = valoresPedido(p).total || 0;
   const valor2 = Math.round((v - Math.round((v / 2) * 100) / 100) * 100) / 100;
   const msg = mensagemParcela2(p);
-  const tel = p.contrato?.cliente?.telefone;
+  const tel = telefoneDe(p);
   const whats = linkWhats(tel, msg);
   return (
     <div>
@@ -84,7 +84,7 @@ function CartaoParcela2({ p, previsao, aberto, onAbrir }) {
         <div className="mx-1 -mt-1 space-y-2 rounded-b-xl bg-[#e7ffdb] p-3 ring-1 ring-emerald-100">
           <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800">{msg}</pre>
           <BotaoCopiar texto={msg} grande />
-          {tel ? <CopiarNumero tel={tel} /> : <p className="text-center text-xs text-slate-500">Sem telefone no contrato.</p>}
+          {tel ? <CopiarNumero tel={tel} /> : <p className="text-center text-xs text-slate-500">Sem telefone anotado.</p>}
           <div className="flex gap-2">
             {whats && (
               <a href={whats} target="_blank" rel="noreferrer" className="flex-1 rounded-lg bg-white py-2 text-center text-sm font-bold text-emerald-700 ring-1 ring-emerald-300 hover:bg-emerald-50">
@@ -142,7 +142,7 @@ export function PraFazer({ pedidos, onCliente }) {
       {agora.map(({ t, data }) => {
         const ped = pedidos.find((p) => p.id === pedidoDaTarefa(t));
         const cobranca = ped && /50% restantes|2ª parcela/i.test(t.title) ? mensagemParcela2(ped) : null;
-        const whats = linkWhats(ped?.contrato?.cliente?.telefone, cobranca);
+        const whats = linkWhats(telefoneDe(ped), cobranca);
         const atrasada = data < hoje;
         return (
           <div key={t.id} className={`flex items-center gap-3 rounded-lg px-3 py-2 ring-1 ${atrasada || t.urgent ? 'ring-red-200' : 'ring-slate-200'}`}>
@@ -198,7 +198,7 @@ export function Clientes({ aberto, onAbrir, onDuplicar }) {
         <section className="space-y-3 rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
           <div>
             <h2 className="text-xl font-extrabold text-slate-800">{g.nome}</h2>
-            <p className="text-sm text-slate-500">{[g.cidade, g.telefone].filter(Boolean).join(' · ') || 'sem telefone ainda (vem do contrato)'}</p>
+            <p className="text-sm text-slate-500">{[g.cidade, g.telefone].filter(Boolean).join(' · ') || 'sem telefone ainda'}</p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[

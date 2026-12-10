@@ -178,7 +178,9 @@ const chaveNome = (nome) =>
     .replace(/\b(t|turma)\s*\d+\b/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-const foneDe = (p) => String(p.contrato?.cliente?.telefone || '').replace(/\D/g, '').slice(-9);
+// telefone do cliente: o do contrato ou, antes dele, o anotado no orçamento (controle interno, não vai na mensagem)
+export const telefoneDe = (p) => p?.contrato?.cliente?.telefone || p?.telefone || '';
+const foneDe = (p) => String(telefoneDe(p)).replace(/\D/g, '').slice(-9);
 export function agruparClientes(pedidos) {
   const lista = (pedidos || []).filter((p) => !/^Venda \(Pix comiss/.test(p.cliente || ''));
   const grupos = {}; // id -> { id, pedidos, confirmado }
@@ -204,7 +206,7 @@ export function agruparClientes(pedidos) {
       pedidos: ps,
       sugestao: !g.confirmado && ps.length > 1,
       nome: (fechados[0] || ps[0]).cliente,
-      telefone: ps.map((p) => p.contrato?.cliente?.telefone).find(Boolean) || '',
+      telefone: ps.map(telefoneDe).find(Boolean) || '',
       cidade: ps.map((p) => p.cidade).find(Boolean) || '',
       fechados,
       comprado: fechados.reduce((s, p) => s + (valoresPedido(p).total || 0), 0),

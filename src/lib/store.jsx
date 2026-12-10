@@ -441,7 +441,7 @@ function diaCobranca2(s, previsao) {
 // Notas da tarefa de cobrar a 2ª parcela: com quem falar e a mensagem pronta
 function notaCobranca(ped) {
   const cli = ped.contrato?.cliente || {};
-  const quem = [cli.nome, cli.telefone].filter(Boolean).join(' · ');
+  const quem = [cli.nome, cli.telefone || ped.telefone].filter(Boolean).join(' · ');
   return `${quem ? `Falar com ${quem}. ` : ''}Mensagem pronta (copie e mande no WhatsApp da Gralha):\n\n${mensagemParcela2(ped)}`;
 }
 

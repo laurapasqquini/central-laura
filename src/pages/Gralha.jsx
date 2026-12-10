@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore, STAGES } from '../lib/store';
-import { cfgComissao, comissaoDe, dataFechamento, valoresPedido, resumoAtivacoes, cidadesConhecidas, cidadeDe, mensagemParcela2, pagaEmDuas } from '../lib/gralha';
+import { cfgComissao, comissaoDe, dataFechamento, valoresPedido, resumoAtivacoes, cidadesConhecidas, cidadeDe, mensagemParcela2, pagaEmDuas, telefoneDe } from '../lib/gralha';
 import { brl, priceFor, search, searchMany, detalhe, totals, mensagem, mensagemTabela, faixasLabel, isMaringa, prazoUteis, faixaMaior, dataBR } from '../lib/gralha';
 import { fmtCurto, relativo, today, addDays } from '../lib/dates';
 import { inputCls, inputBase, Empty, Pill, Segmented, AbasTopo } from '../components/ui';
@@ -73,6 +73,7 @@ function Novo({ cat, onSaved, pedido, base }) {
     (origem?.itens || []).filter((it) => cat.produtos.some((p) => p.id === it.prodId)).map((it) => ({ key: crypto.randomUUID().slice(0, 6), ...it })),
   );
   const [cliente, setCliente] = useState(pedido?.cliente || '');
+  const [telefone, setTelefone] = useState(pedido?.telefone || ''); // só controle interno, não vai na mensagem
   const [cidade, setCidade] = useState(origem?.cidade || '');
   const [frete, setFrete] = useState(origem?.frete ? String(origem.frete).replace('.', ',') : '');
   const [desconto, setDesconto] = useState(origem?.descontoTexto || ''); // "10%" ou valor em R$
@@ -111,7 +112,7 @@ function Novo({ cat, onSaved, pedido, base }) {
   };
 
   const salvar = () => {
-    const dados = { cliente: cliente.trim() || 'Cliente sem nome', cidade, tipo: modo, itens: itens.map(({ prodId, qtd, precoManual, faixaMaior }) => ({ prodId, qtd, ...(precoManual != null ? { precoManual } : {}), ...(faixaMaior && !tabela ? { faixaMaior } : {}) })), frete: freteNum, total: tabela ? null : total, mensagem: msg, ativacao: ativacao.trim(), descontoTexto: desconto.trim(), desconto: tabela ? 0 : descontoR, descontoFaixa: tabela ? 0 : descontoFaixa, envioAte };
+    const dados = { cliente: cliente.trim() || 'Cliente sem nome', cidade, tipo: modo, itens: itens.map(({ prodId, qtd, precoManual, faixaMaior }) => ({ prodId, qtd, ...(precoManual != null ? { precoManual } : {}), ...(faixaMaior && !tabela ? { faixaMaior } : {}) })), frete: freteNum, total: tabela ? null : total, mensagem: msg, ativacao: ativacao.trim(), descontoTexto: desconto.trim(), desconto: tabela ? 0 : descontoR, descontoFaixa: tabela ? 0 : descontoFaixa, envioAte, telefone: telefone.trim() };
     // editando: atualiza o mesmo pedido (mantém a etapa e o histórico)
     if (pedido) updatePedido(pedido.id, { ...dados, editadoEm: today() });
     else addPedido(dados);
@@ -134,8 +135,9 @@ function Novo({ cat, onSaved, pedido, base }) {
             ⧉ Cópia do orçamento de <b>{base.cliente}</b> ({fmtCurto(base.createdAt)}): produtos, cidade, frete e ativação vieram junto. Coloque o nome do cliente novo.
           </p>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <input className={inputCls} placeholder="Cliente (ex.: Medicina UEM 2027)" value={cliente} onChange={(e) => setCliente(e.target.value)} />
+          <input className={inputCls} type="tel" inputMode="tel" placeholder="WhatsApp (não vai na mensagem)" title="Só pra controle: não aparece na mensagem do orçamento" value={telefone} onChange={(e) => setTelefone(e.target.value)} />
           <input className={inputCls} list="cidades-gralha" placeholder="Cidade de entrega" value={cidade} onChange={(e) => setCidade(e.target.value)} />
         </div>
         <datalist id="cidades-gralha">
@@ -564,6 +566,7 @@ function CartaoPedido({ p, cfg, parado, onContrato, onEditar, onDuplicar, onClie
             {p.total == null && !p.contrato ? 'tabela de preços' : brl(valoresPedido(p).total)}
             {p.stage === 'fechado' && <b className="text-emerald-600"> · comissão {brl(comissaoDe(p, cfg))}</b>} · {p.itens.length} {p.itens.length > 1 ? 'itens' : 'item'}
             {p.cidade && ` · ${p.cidade}`}
+            {telefoneDe(p) && ` · 📱 ${telefoneDe(p)}`}
             {p.envioAte && <b className="text-amber-700"> · 📅 envio até {dataBR(p.envioAte)}</b>}
             {valoresPedido(p).descontoFaixa > 0 && <b className="text-violet-600"> · 💸 preço de faixa maior (−{brl(valoresPedido(p).descontoFaixa)})</b>}
             {p.ativacao && (
