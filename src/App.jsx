@@ -30,7 +30,7 @@ const linha = (I) =>
 
 const TABS = [
   { id: 'home', label: 'Início', Icon: linha(House), C: Inicio },
-  { id: 'ranken', label: 'Ranken', Icon: marca('r-branco', 'r-azul'), C: Ranken },
+  { id: 'ranken', label: 'Ranken', Icon: marca('r-vazado', 'r-vazado'), C: Ranken },
   { id: 'gralha', label: 'Uniformes', Icon: linha(Shirt), C: Gralha },
   { id: 'pessoal', label: 'Pessoal', Icon: linha(Heart), C: Pessoal },
   { id: 'routines', label: 'Rotinas', Icon: linha(Repeat), C: Routines },
