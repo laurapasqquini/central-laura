@@ -317,7 +317,7 @@ const FAIXA = {
     trilho: 'bg-white/10', ativa: 'bg-white text-ranken', outra: 'text-white/75 hover:bg-white/10 hover:text-white',
   },
   gralha: {
-    fundo: 'bg-white text-slate-800 ring-1 ring-slate-200', faixa: 'bg-gralha', logo: 'gralha', alt: 'Gralha Azul', logoCls: 'h-28 -mt-3 -mb-6 sm:h-32 sm:-mt-4 sm:-mb-7', texto: 'text-slate-500',
+    fundo: 'bg-white text-slate-800 ring-1 ring-slate-200', faixa: 'bg-gralha', nome: '👕 Uniformes', nomeCls: 'text-2xl font-bold sm:text-[28px]', texto: 'text-slate-500',
     trilho: 'bg-slate-100', ativa: 'bg-gralha text-white', outra: 'text-slate-600 hover:bg-white hover:text-slate-900',
   },
   // sem logo: o nome da área em Syne, com a cor do Pessoal só no detalhe

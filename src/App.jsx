@@ -12,7 +12,7 @@ const Pessoal = lazy(() => import('./pages/Pessoal'));
 const LolisPublica = lazy(() => import('./pages/LolisPublica'));
 import { Revisao } from './components/Revisao';
 import { MARCA } from './components/ui';
-import { House, Heart, Repeat, PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react';
+import { House, Heart, Repeat, Shirt, PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react';
 
 // ícone com a marca da empresa (claro = menu escuro do computador; escuro = barra branca do celular)
 const marca = (claro, escuro, branco) =>
@@ -31,7 +31,7 @@ const linha = (I) =>
 const TABS = [
   { id: 'home', label: 'Início', Icon: linha(House), C: Inicio },
   { id: 'ranken', label: 'Ranken', Icon: marca('r-branco', 'r-azul'), C: Ranken },
-  { id: 'gralha', label: 'Gralha', Icon: marca('gralha-passaro', 'gralha-passaro', true), C: Gralha },
+  { id: 'gralha', label: 'Uniformes', Icon: linha(Shirt), C: Gralha },
   { id: 'pessoal', label: 'Pessoal', Icon: linha(Heart), C: Pessoal },
   { id: 'routines', label: 'Rotinas', Icon: linha(Repeat), C: Routines },
 ];

@@ -30,8 +30,8 @@ export default function Gralha() {
     <div className="space-y-6">
       <AbasTopo
         area="gralha"
-        titulo="Gralha Azul"
-        detalhe={<>Orçamento em segundos e cada pedido acompanhado até o contrato.{cat && <span className="opacity-70"> · {cat.produtos.filter((p) => p.forn !== 'gl').length} produtos da Gralha e {cat.produtos.filter((p) => p.forn === 'gl').length} da GL</span>}</>}
+        titulo="Uniformes"
+        detalhe={<>Gralha Azul e GL Confecções: orçamento em segundos e cada pedido acompanhado até o contrato.{cat && <span className="opacity-70"> · {cat.produtos.filter((p) => p.forn !== 'gl').length} produtos da Gralha e {cat.produtos.filter((p) => p.forn === 'gl').length} da GL</span>}</>}
         abas={[{ id: 'novo', label: '+ Novo orçamento' }, { id: 'pedidos', label: `Pedidos${abertos ? ` (${abertos})` : ''}` }, { id: 'clientes', label: 'Clientes' }, { id: 'tarefas', label: 'Tarefas' }]}
         valor={view.startsWith('cliente') ? 'clientes' : view.startsWith('duplicar:') ? 'novo' : /^(contrato|editar):/.test(view) ? 'pedidos' : view}
         onChange={setView}

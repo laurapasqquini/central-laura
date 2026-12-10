@@ -66,7 +66,7 @@ export default function Relatorios() {
               até <input type="date" className={`${inputBase} w-40`} value={livre[1]} onChange={(e) => e.target.value && setLivre([livre[0] > e.target.value ? e.target.value : livre[0], e.target.value])} />
             </div>
           )}
-          <Segmented value={area} onChange={setArea} options={[['ranken', 'RANKEN'], ['gralha', 'Gralha Azul'], ['pessoal', 'Pessoal'], ['all', 'Tudo']]} />
+          <Segmented value={area} onChange={setArea} options={[['ranken', 'RANKEN'], ['gralha', 'Uniformes'], ['pessoal', 'Pessoal'], ['all', 'Tudo']]} />
           <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
             <label className="flex items-center gap-1.5">
               <input type="checkbox" checked={inclui.eu} onChange={(e) => setInclui({ ...inclui, eu: e.target.checked })} /> O que eu fiz

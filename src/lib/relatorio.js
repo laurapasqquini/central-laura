@@ -97,7 +97,7 @@ const linhaTotais = (dias, inclui) => {
   return [inclui.eu && `Laura: ${t.eu} ${t.eu === 1 ? 'item concluído' : 'itens concluídos'}`, inclui.lolis && `Lolis: ${t.lolis} ${t.lolis === 1 ? 'item concluído' : 'itens concluídos'}`].filter(Boolean).join(' · ');
 };
 
-const AREA_NOME = { all: 'Geral', ranken: 'RANKEN', gralha: 'Gralha Azul', pessoal: 'Pessoal' };
+const AREA_NOME = { all: 'Geral', ranken: 'RANKEN', gralha: 'Uniformes', pessoal: 'Pessoal' };
 const br = (s) => s.split('-').reverse().slice(0, 2).join('/');
 export const tituloRelatorio = ([de, ate], area) => `Relatório ${AREA_NOME[area]} · ${de === ate ? br(de) : `${br(de)} a ${br(ate)}`}`;
 

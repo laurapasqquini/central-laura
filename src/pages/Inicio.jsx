@@ -153,7 +153,7 @@ export default function Inicio({ go }) {
           {rk.urg > 0 && <span className="text-red-600">{rk.urg} urgente{rk.urg > 1 ? 's' : ''}</span>}
           {!rk.atr && !rk.urg && <span className="text-emerald-600">em dia ✓</span>}
         </Cartao>
-        <Cartao cor="bg-sky-500" titulo="Gralha" onClick={() => go?.('gralha')} numero={pedidosAbertos} rotuloCurto={pedidosAbertos === 1 ? 'pedido' : 'pedidos'} rotulo={pedidosAbertos === 1 ? 'pedido em aberto' : 'pedidos em aberto'}>
+        <Cartao cor="bg-sky-500" titulo="Uniformes" onClick={() => go?.('gralha')} numero={pedidosAbertos} rotuloCurto={pedidosAbertos === 1 ? 'pedido' : 'pedidos'} rotulo={pedidosAbertos === 1 ? 'pedido em aberto' : 'pedidos em aberto'}>
           {parados.length > 0 && <span className="text-amber-600">{parados.length} parado{parados.length > 1 ? 's' : ''}</span>}
           <span className="hidden text-emerald-600 sm:inline">{brl(comissaoMes)} de comissão no mês</span>
           {gr.atr > 0 && <span className="text-amber-700">{gr.atr} atrasada{gr.atr > 1 ? 's' : ''}</span>}
