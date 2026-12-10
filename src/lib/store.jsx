@@ -1382,6 +1382,15 @@ export function StoreProvider({ user, children }) {
           else delete r[date];
           return { ...s, [chave]: r };
         }),
+      // Uniformes › Contatos (CRM): patch null apaga o contato
+      setContato: (id, patch) =>
+        setState((s) => {
+          const crm = { ...(s.crm || {}) };
+          if (patch === null) delete crm[id];
+          else crm[id] = { ...(crm[id] || {}), ...patch };
+          return { ...s, crm };
+        }),
+      setCrmModelo: (id, texto) => setState((s) => ({ ...s, crmModelos: { ...(s.crmModelos || {}), [id]: texto || undefined } })),
       setGralhaCfg: (patch) => setState((s) => ({ ...s, gralhaCfg: { comissao: 8, base: 'total', meta: 1000, ...(s.gralhaCfg || {}), ...patch } })),
       addFolga: (date, nome) => setState((s) => ({ ...s, folgas: { ...(s.folgas || {}), [date]: nome || 'Folga' } })),
       removeFolga: (date) =>

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore, STAGES } from '../lib/store';
+import Contatos, { contatosPraHoje } from './GralhaContatos';
+import { nichoDe } from '../lib/crm';
 import { FORNECEDORES, fornecedorDe, pctGL, pctMedioGL, comissaoPeriodo, premioGL, PREMIO_GL } from '../lib/gralha';
 import Comparar, { trocarItens } from './GralhaComparar';
 import { cfgComissao, comissaoDe, dataFechamento, valoresPedido, resumoAtivacoes, cidadesConhecidas, cidadeDe, mensagemParcela2, pagaEmDuas, telefoneDe } from '../lib/gralha';
@@ -23,7 +25,9 @@ function useCatalogo() {
 export default function Gralha() {
   const cat = useCatalogo();
   const [view, setView] = useState('novo');
-  const { state } = useStore();
+  const { state, setContato } = useStore();
+  const [inicial, setInicial] = useState(null); // orçamento a partir de um contato do CRM
+  const praHoje = contatosPraHoje(state);
   const abertos = (state.pedidos || []).filter((p) => !['contrato', 'perdido'].includes(p.stage)).length;
 
   return (
@@ -32,12 +36,29 @@ export default function Gralha() {
         area="gralha"
         titulo="Uniformes"
         detalhe={<>Gralha Azul e GL Confecções: orçamento em segundos e cada pedido acompanhado até o contrato.{cat && <span className="opacity-70"> · {cat.produtos.filter((p) => p.forn !== 'gl').length} produtos da Gralha e {cat.produtos.filter((p) => p.forn === 'gl').length} da GL</span>}</>}
-        abas={[{ id: 'novo', label: '+ Novo orçamento' }, { id: 'pedidos', label: `Pedidos${abertos ? ` (${abertos})` : ''}` }, { id: 'clientes', label: 'Clientes' }, { id: 'tarefas', label: 'Tarefas' }]}
-        valor={view.startsWith('cliente') ? 'clientes' : view.startsWith('duplicar:') ? 'novo' : /^(contrato|editar):/.test(view) ? 'pedidos' : view}
+        abas={[{ id: 'novo', label: '+ Novo orçamento' }, { id: 'pedidos', label: `Pedidos${abertos ? ` (${abertos})` : ''}` }, { id: 'contatos', label: `Contatos${praHoje ? ` (${praHoje})` : ''}` }, { id: 'clientes', label: 'Clientes' }, { id: 'tarefas', label: 'Tarefas' }]}
+        valor={view.startsWith('cliente') ? 'clientes' : view.startsWith('duplicar:') || view === 'novo-contato' ? 'novo' : /^(contrato|editar):/.test(view) ? 'pedidos' : view}
         onChange={setView}
       />
       {view === 'tarefas' ? (
         <ListaDoDia area="gralha" />
+      ) : view === 'contatos' ? (
+        <Contatos
+          onOrcamento={(c) => {
+            setInicial(c);
+            setView('novo-contato');
+          }}
+        />
+      ) : view === 'novo-contato' && inicial && cat ? (
+        <Novo
+          key="novo-contato"
+          cat={cat}
+          inicial={inicial}
+          onSaved={() => {
+            if (inicial.tipo === 'lead' && !['cliente'].includes(inicial.etapa)) setContato(inicial.id, { etapa: 'orcamento', proximo: addDays(today(), 3) });
+            setView('pedidos');
+          }}
+        />
       ) : view === 'clientes' || view.startsWith('cliente:') ? (
         <Clientes aberto={view.startsWith('cliente:') ? view.slice(8) : null} onAbrir={(id) => setView(id ? `cliente:${id}` : 'clientes')} onDuplicar={(id) => setView(`duplicar:${id}`)} />
       ) : !cat ? (
@@ -67,21 +88,21 @@ export default function Gralha() {
 
 // Novo orçamento, edição de um pedido já salvo (pedido = o pedido a editar)
 // ou cópia de um antigo (base: vêm produtos, cidade, frete e ativação; nome e data especial em branco)
-function Novo({ cat, onSaved, pedido, base }) {
+function Novo({ cat, onSaved, pedido, base, inicial }) {
   const { addPedido, updatePedido, setGralhaCfg } = useStore();
   const [q, setQ] = useState('');
   const [aba, setAba] = useState('');
   const origem = pedido || base;
   const [modo, setModo] = useState(origem?.tipo || 'qtd'); // qtd | tabela
-  const [fornecedor, setFornecedor] = useState(fornecedorDe(origem)); // gralha | gl
+  const [fornecedor, setFornecedor] = useState(origem ? fornecedorDe(origem) : inicial?.nicho && nichoDe(inicial.nicho).forn === 'gl' ? 'gl' : 'gralha'); // gralha | gl
   const [aviso, setAviso] = useState('');
   const [memoria, setMemoria] = useState({}); // fornecedor -> { item: produto } de antes de trocar, para a volta trazer o mesmo produto
   const [itens, setItens] = useState(() =>
     (origem?.itens || []).filter((it) => cat.produtos.some((p) => p.id === it.prodId)).map((it) => ({ key: crypto.randomUUID().slice(0, 6), ...it })),
   );
-  const [cliente, setCliente] = useState(pedido?.cliente || '');
-  const [telefone, setTelefone] = useState(pedido?.telefone || ''); // só controle interno, não vai na mensagem
-  const [cidade, setCidade] = useState(origem?.cidade || '');
+  const [cliente, setCliente] = useState(pedido?.cliente || inicial?.nome || '');
+  const [telefone, setTelefone] = useState(pedido?.telefone || inicial?.telefone || ''); // só controle interno, não vai na mensagem
+  const [cidade, setCidade] = useState(origem?.cidade || inicial?.cidade || '');
   const [frete, setFrete] = useState(origem?.frete ? String(origem.frete).replace('.', ',') : '');
   const [desconto, setDesconto] = useState(origem?.descontoTexto || ''); // "10%" ou valor em R$
   const [ativacao, setAtivacao] = useState(origem?.ativacao || '');
