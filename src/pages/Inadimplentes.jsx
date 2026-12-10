@@ -16,6 +16,7 @@ export const MSG_INADIMPLENTES = {
   followupBloqueado: 'Oii {nome}, tudo bem? Eu de novo aquii kkkk\n\nSeu acesso ao app continua bloqueado porque o pagamento da mensalidade de {esporte} não passou. Pra voltar a jogar é bem simples: pelo app, em Perfil › Assinaturas, dá pra pagar por pix ou trocar o cartão.\n\nSeria muito bom ter você de volta nas rodadas! Se a ideia for parar, me conta se é esse o caso e qual o motivo? E se tiver qualquer dúvida sobre o cancelamento, fico à disposição.',
   followup3: 'Oii {nome}, tudo bem? Desculpa a insistência kkkk\n\nSó passando pra lembrar que a sua mensalidade do RANKEN ainda está em aberto, e se não for resolvida o app bloqueia o seu acesso aos jogos. Lá no app, em Perfil › Assinaturas, dá pra pagar por pix ou trocar o cartão rapidinho.\n\nSe estiver pensando em dar uma pausa, me conta? Assim eu consigo te ajudar e já organizo as rodadas por aqui.',
   followup3Bloqueado: 'Oii {nome}, tudo bem? Desculpa a insistência kkkk\n\nSeu acesso ao app continua bloqueado por causa da mensalidade de {esporte}. Queria entender se ainda faz sentido pra você seguir com a gente: se sim, é só pagar por pix ou trocar o cartão no app, em Perfil › Assinaturas.\n\nSe a ideia for parar, me fala o motivo? Ajuda bastante a gente a melhorar. E se tiver dúvida sobre como cancelar, fico à disposição.',
+  ultimo: 'Oii {nome}, tudo bem? Esse é o meu último contato por aqui, tá?\n\nSua mensalidade de {esporte} continua em aberto e o seu acesso ao app segue bloqueado.\n\nSe quiser continuar com a gente, é só pagar pelo app, em Perfil › Assinaturas: lá dá pra pagar por pix ou trocar o cartão. Qualquer dúvida, é só me chamar!',
   reincidente: 'Oii {nome}, tudo bem? Lau do ranken aquii\nO pagamento da sua mensalidade de {esporte} não passou de novo. Às vezes é o cartão que venceu ou trocou. Dá pra resolver pelo próprio app: em Perfil › Assinaturas você paga por pix ou troca o cartão.\n\nQualquer coisa me fala!',
 };
 const ROTULO_MSG = [
@@ -25,10 +26,11 @@ const ROTULO_MSG = [
   ['followupBloqueado', '2º contato (3 dias depois do 1º) · já bloqueado'],
   ['followup3', '3º contato (7 dias depois do 2º) · vai bloquear'],
   ['followup3Bloqueado', '3º contato (7 dias depois do 2º) · já bloqueado'],
+  ['ultimo', 'Último contato (já recebeu as 3 mensagens e não pagou)'],
   ['reincidente', 'Inadimplente de novo (já pagou uma vez e voltou)'],
 ];
 // qual modelo usar para a pessoa (os de follow-up têm versão "vai bloquear" e "já bloqueado")
-const chaveMsg = (sit, x) => (sit.tipo.startsWith('followup') ? `${sit.tipo}${x.status === 'unpaid' ? 'Bloqueado' : ''}` : sit.tipo);
+const chaveMsg = (sit, x) => (sit.semRetorno ? 'ultimo' : sit.tipo.startsWith('followup') ? `${sit.tipo}${x.status === 'unpaid' ? 'Bloqueado' : ''}` : sit.tipo);
 const mesAno = (d) => (d ? `${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
 // o histórico salvo; antes da primeira lista nova, monta na hora a partir do "falei hoje" antigo
 const histDe = (state) => state.inadHist || atualizarHistorico({}, state.inadimplentesHub?.itens || [], today(), state.inadimplentesContato || {});
@@ -164,7 +166,7 @@ export default function Inadimplentes() {
         </section>
       )}
       {semRetorno.length > 0 && (
-        <Grupo cor={COR.sem} titulo={`Sem retorno (${semRetorno.length})`} dica="Já receberam as 3 mensagens e continuam sem pagar. A central não pede mais mensagem: decida caso a caso (o Stripe ajuda).">
+        <Grupo cor={COR.sem} titulo={`Sem retorno (${semRetorno.length})`} dica="Já receberam as 3 mensagens e continuam sem pagar. Falta só o último contato: abra em Mensagem.">
           {semRetorno.map((x) => card(x, COR.sem))}
         </Grupo>
       )}
@@ -244,6 +246,7 @@ function Pessoa({ x, cor, msg, sit, bloqueio, urgente, aberta, onAlternar }) {
             <div className="mt-0.5 flex flex-wrap gap-1.5 text-xs font-semibold">
               <span className={`rounded px-1.5 py-0.5 ${n <= 1 ? 'bg-slate-100 text-slate-600' : 'bg-sky-50 text-sky-800 ring-1 ring-sky-200'}`}>{etapa}</span>
               {bloqueio && <span className={`rounded px-1.5 py-0.5 ${urgente ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'}`}>{urgente ? '⏰ mande hoje · ' : ''}bloqueia {quandoBloqueia(bloqueio, ref)}</span>}
+              {sit.semRetorno && <span className={`rounded px-1.5 py-0.5 ${sit.contatos > 3 ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'}`}>{sit.contatos > 3 ? `último contato enviado em ${fmtCurto(falouEm)}` : 'falta o último contato'}</span>}
               {sit.virouBloqueado && <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-800 ring-1 ring-red-200">foi bloqueado depois do último contato</span>}
               {sit.naoCobrar && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">não cobrar mais · desde {fmtCurto(sit.naoCobrar)}</span>}
               {proximo && <span className="rounded bg-slate-50 px-1.5 py-0.5 text-slate-500 ring-1 ring-slate-200">{proximo}</span>}
