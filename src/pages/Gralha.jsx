@@ -88,7 +88,8 @@ function Novo({ cat, onSaved, pedido, base }) {
   const [envioAte, setEnvioAte] = useState(pedido?.envioAte || ''); // data especial pedida pelo cliente
   const { state } = useStore();
   const ativacoes = useMemo(() => [...new Set((state.pedidos || []).map((p) => (p.ativacao || '').trim()).filter(Boolean))], [state.pedidos]);
-  const cidades = useMemo(() => cidadesConhecidas((state.pedidos || []).filter((p) => p.id !== pedido?.id)), [state.pedidos, pedido]);
+  // fretes de referência só do mesmo fornecedor (a GL despacha de outro lugar)
+  const cidades = useMemo(() => cidadesConhecidas((state.pedidos || []).filter((p) => p.id !== pedido?.id && fornecedorDe(p) === fornecedor)), [state.pedidos, pedido, fornecedor]);
   const cidadeSalva = cidadeDe(cidades, cidade);
   const [copied, setCopied] = useState(false);
   const doForn = useMemo(() => cat.produtos.filter((p) => fornecedorDe(p) === fornecedor), [cat, fornecedor]);
