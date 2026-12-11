@@ -204,6 +204,11 @@ export function QuickAdd({ defaultArea }) {
   useEffect(() => {
     const el = caixa.current;
     if (!el) return;
+    // vazia: altura natural de 1 linha (no iPhone o scrollHeight da caixa vazia sai errado e corta o texto)
+    if (!text) {
+      el.style.height = '';
+      return;
+    }
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
@@ -258,7 +263,7 @@ export function QuickAdd({ defaultArea }) {
             }
           }}
           placeholder={typeof window !== 'undefined' && window.innerWidth < 640 ? 'Anotar uma tarefa…' : 'Anotar… ex.: pedir pra @lolis contar estoque sexta !urgente (Ctrl+V cola imagem)'}
-          className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-2 text-[15px] leading-snug outline-none placeholder:text-slate-400"
+          className="min-h-10 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-2 text-base leading-6 outline-none placeholder:text-slate-400 sm:text-[15px]"
         />
         <button className={`rounded-xl bg-ink px-4 py-2 text-sm font-bold text-white transition disabled:opacity-30 ${!preview?.title && !gasto && !enviando ? 'hidden' : 'pop'}`} disabled={(!preview?.title && !gasto) || enviando}>
           {enviando ? 'Enviando…' : gasto ? 'Lançar' : 'Criar'}

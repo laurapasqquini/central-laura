@@ -43,32 +43,47 @@ export default function Saude() {
 // lista de hoje com o check (usada também no Início)
 export function RemediosHoje({ compacto }) {
   const { state, tomarRemedio } = useStore();
+  const [verTomados, setVerTomados] = useState(false);
   const ref = today();
   const lista = remediosDoDia(state, ref);
   if (!lista.length) return compacto ? null : <p className="text-sm text-slate-500">Nenhum remédio pra hoje.</p>;
+  // o que já tomou sai da lista; fica num "ver" embaixo pra conferir (e desmarcar se marcou errado)
+  const pendentes = lista.filter((r) => !r.tomado);
+  const tomados = lista.filter((r) => r.tomado).sort((a, b) => a.tomado.localeCompare(b.tomado));
+  const linha = (r) => (
+    <button
+      key={r.chave}
+      type="button"
+      onClick={() => tomarRemedio(r.chave, r.tomado ? null : agora())}
+      title={r.tomado ? 'Desmarcar' : 'Marcar que tomou'}
+      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ring-1 transition ${r.tomado ? 'bg-emerald-50/70 ring-emerald-100' : 'bg-white ring-slate-200 hover:bg-slate-50'}`}
+    >
+      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-sm ${r.tomado ? 'bg-emerald-500 text-white' : 'ring-2 ring-slate-300'}`}>{r.tomado ? '✓' : ''}</span>
+      <span className="min-w-0 flex-1">
+        <span className={`block font-semibold ${r.tomado ? 'text-sm text-emerald-800' : 'text-[15px] text-ink'}`}>
+          {r.nome}
+          {r.dose && <span className="font-normal text-slate-500"> · {r.dose}</span>}
+        </span>
+        <span className="text-xs text-slate-500">
+          {r.tomado ? `tomou às ${r.tomado}` : r.hora ? `às ${r.hora}` : 'hoje'}
+          {r.dose_n && ` · ${r.dose_n} dose do dia`}
+          {!r.tomado && r.modo === 'semana' && ` · ${tomadosNaSemana(state, r, ref)} de ${r.vezes || 1} nesta semana`}
+        </span>
+      </span>
+    </button>
+  );
   return (
     <div className="space-y-1.5">
-      {lista.map((r) => (
-        <button
-          key={r.chave}
-          type="button"
-          onClick={() => tomarRemedio(r.chave, r.tomado ? null : agora())}
-          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ring-1 transition ${r.tomado ? 'bg-emerald-50 ring-emerald-200' : 'bg-white ring-slate-200 hover:bg-slate-50'}`}
-        >
-          <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-sm ${r.tomado ? 'bg-emerald-500 text-white' : 'ring-2 ring-slate-300'}`}>{r.tomado ? '✓' : ''}</span>
-          <span className="min-w-0 flex-1">
-            <span className={`block text-[15px] font-semibold ${r.tomado ? 'text-emerald-800 line-through decoration-emerald-300' : 'text-ink'}`}>
-              💊 {r.nome}
-              {r.dose && <span className="font-normal text-slate-500"> · {r.dose}</span>}
-            </span>
-            <span className="text-xs text-slate-500">
-              {r.tomado ? `tomou às ${r.tomado}` : r.hora ? `às ${r.hora}` : 'hoje'}
-              {r.dose_n && ` · ${r.dose_n} dose do dia`}
-              {r.modo === 'semana' && ` · ${tomadosNaSemana(state, r, ref)} de ${r.vezes || 1} nesta semana`}
-            </span>
-          </span>
-        </button>
-      ))}
+      {pendentes.map(linha)}
+      {!pendentes.length && <p className="text-sm font-semibold text-emerald-700">✓ Tudo tomado hoje</p>}
+      {tomados.length > 0 && (
+        <>
+          <button type="button" onClick={() => setVerTomados(!verTomados)} className="pt-0.5 text-xs font-semibold text-emerald-700 hover:underline">
+            ✓ {tomados.length} {tomados.length === 1 ? 'já tomado' : 'já tomados'} hoje · {verTomados ? 'esconder' : 'ver'}
+          </button>
+          {verTomados && tomados.map(linha)}
+        </>
+      )}
     </div>
   );
 }
