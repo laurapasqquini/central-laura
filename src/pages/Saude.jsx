@@ -9,6 +9,7 @@ import {
   tomouNoDia,
   horariosDe,
   horariosACada,
+  ultimaDose,
   tomadosNaSemana,
   descreverFrequencia,
   DIAS_LETRA,
@@ -72,7 +73,7 @@ export function RemediosHoje({ compacto }) {
   );
 }
 
-const VAZIO = { nome: '', dose: '', horarios: [''], modo: 'diario', dias: [], vezes: 2, fim: '' };
+const VAZIO = { nome: '', dose: '', horarios: [''], modo: 'diario', dias: [], vezes: 2, inicio: '', inicioHora: '', total: '', fim: '', fimHora: '' };
 
 // horários de verdade (sem o "" de quem não tem horário)
 const horas = (r) => horariosDe(r).filter(Boolean);
@@ -94,7 +95,7 @@ function Remedios() {
     e.preventDefault();
     if (!form.nome.trim()) return;
     const horarios = [...new Set(form.horarios.filter(Boolean))].sort();
-    const dados = { nome: form.nome.trim(), dose: form.dose.trim(), horarios, horario: horarios[0] || '', modo: form.modo, dias: form.dias, vezes: Number(form.vezes) || 1, fim: form.fim || null };
+    const dados = { nome: form.nome.trim(), dose: form.dose.trim(), horarios, horario: horarios[0] || '', modo: form.modo, dias: form.dias, vezes: Number(form.vezes) || 1, inicio: form.inicio || today(), inicioHora: form.inicioHora || null, total: Number(form.total) || null, fim: form.fim || null, fimHora: form.fim ? form.fimHora || null : null };
     if (form.id) updateRemedio(form.id, dados);
     else addRemedio(dados);
     setForm(null);
@@ -197,10 +198,34 @@ function Remedios() {
               </div>
             )}
           </div>
-          <label className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-            Tomar até (opcional):
-            <input type="date" className="rounded-xl border border-slate-200 px-3 py-1.5" value={form.fim || ''} onChange={(e) => set('fim')(e.target.value)} />
-          </label>
+          <div className="space-y-2 rounded-lg bg-white/70 p-2.5 ring-1 ring-violet-100">
+            <span className="text-xs font-semibold text-slate-600">Tratamento com fim (antibiótico, pomada…)? Opcional</span>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              1ª dose:
+              <input type="date" className="rounded-xl border border-slate-200 px-2 py-1.5" value={form.inicio || ''} onChange={(e) => set('inicio')(e.target.value)} />
+              <input type="time" className="rounded-xl border border-slate-200 px-2 py-1.5" value={form.inicioHora || ''} onChange={(e) => set('inicioHora')(e.target.value)} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              Total de doses:
+              <input
+                type="number"
+                min={1}
+                className="w-20 rounded-xl border border-slate-200 px-2 py-1.5"
+                value={form.total || ''}
+                onChange={(e) => {
+                  const total = e.target.value;
+                  const u = form.modo === 'diario' ? ultimaDose(form.inicio || today(), form.inicioHora, form.horarios, Number(total)) : null;
+                  setForm((f) => ({ ...f, total, ...(u || {}) }));
+                }}
+              />
+              <span className="text-xs text-slate-400">a central calcula a última</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              Última dose:
+              <input type="date" className="rounded-xl border border-slate-200 px-2 py-1.5" value={form.fim || ''} onChange={(e) => set('fim')(e.target.value)} />
+              <input type="time" className="rounded-xl border border-slate-200 px-2 py-1.5" value={form.fimHora || ''} onChange={(e) => set('fimHora')(e.target.value)} />
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button className="rounded-md bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" onClick={() => setForm(null)} className="rounded-md px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-white">
@@ -265,7 +290,7 @@ function Remedios() {
                         : `hoje não é dia${prox ? ` · próximo: ${prox}` : ''}`}
                     {!pausado && ` · ${descreverFrequencia(r)}`}
                     {r.modo === 'semana' && !pausado && ` (${tomadosNaSemana(state, r, ref)} de ${r.vezes || 1} nesta semana)`}
-                    {r.fim && ` · até ${fmtCurto(r.fim)}`}
+                    {r.fim && ` · última dose ${fmtCurto(r.fim)}${r.fimHora ? ` às ${r.fimHora}` : ""}`}
                   </div>
                 </div>
 

@@ -34,14 +34,29 @@ export function remedioNoDia(state, r, date) {
 }
 
 // uma linha por dose do dia (o antibiótico de 12 em 12h aparece 2 vezes: 06:00 e 18:00)
+// tratamento com número de doses (ex.: antibiótico, 14 comprimidos): a partir da 1ª dose, quando cai a última
+export function ultimaDose(inicio, inicioHora, horarios, total) {
+  const hs = [...horarios].filter(Boolean).sort();
+  if (!inicio || !hs.length || !(total > 0)) return null;
+  let n = 0;
+  for (let d = inicio, i = 0; i < 400; d = addDays(d, 1), i++)
+    for (const h of hs) {
+      if (d === inicio && inicioHora && h < inicioHora) continue;
+      if (++n === Number(total)) return { fim: d, fimHora: h };
+    }
+  return null;
+}
+
 export function remediosDoDia(state, date = today()) {
   return (state.remedios || [])
     .filter((r) => remedioNoDia(state, r, date))
     .flatMap((r) => {
-      const hs = horariosDe(r);
-      return hs.map((h, i) => {
+      const todos = horariosDe(r);
+      // 1º dia: só a partir da hora da 1ª dose; último dia: só até a hora da última dose
+      const hs = todos.filter((h) => !(h && date === r.inicio && r.inicioHora && h < r.inicioHora) && !(h && date === r.fim && r.fimHora && h > r.fimHora));
+      return hs.map((h) => {
         const chave = chaveTomado(date, r.id, h, r);
-        return { ...r, hora: h, dose_n: hs.length > 1 ? `${i + 1}ª de ${hs.length}` : '', chave, tomado: (state.remediosTomados || {})[chave] || null };
+        return { ...r, hora: h, dose_n: todos.length > 1 ? `${todos.indexOf(h) + 1}ª de ${todos.length}` : '', chave, tomado: (state.remediosTomados || {})[chave] || null };
       });
     })
     .sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
