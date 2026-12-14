@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { today, fmtCurto, relativo, addDays } from '../lib/dates';
-import { atualizarHistorico, situacao, previsaoBloqueio, quandoBloqueia } from '../lib/inadimplentes.js';
+import { atualizarHistorico, situacao, previsaoBloqueio, quandoBloqueia, acha } from '../lib/inadimplentes.js';
 import { proximoDiaUtil } from '../lib/engine';
 import { Empty } from '../components/ui';
 
@@ -64,8 +64,10 @@ export default function Inadimplentes() {
   const [aberta, setAberta] = useState(null); // só uma mensagem aberta por vez
   const [verFalei, setVerFalei] = useState(false);
   const [verNao, setVerNao] = useState(false);
+  const [busca, setBusca] = useState('');
   const hub = state.inadimplentesHub;
-  const itens = hub?.itens || [];
+  const todos = hub?.itens || [];
+  const itens = todos.filter((x) => acha(x, busca));
   const hist = histDe(state);
   const sit = Object.fromEntries(itens.map((x) => [x.id, situacao(hist, x, ref)]));
   const proprias = Object.fromEntries(Object.entries(state.msgInadimplentes || {}).filter(([, v]) => v));
@@ -102,6 +104,16 @@ export default function Inadimplentes() {
         </button>
       </header>
 
+      {todos.length > 0 && (
+        <input
+          type="search"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Buscar atleta pelo nome ou pelos 4 últimos dígitos do celular"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-400"
+        />
+      )}
+
       {itens.length > 0 && (
         <div className="flex flex-wrap gap-2 text-sm">
           <Resumo cor="bg-amber-500" n={vai.length} rotulo={vai.length === 1 ? 'vai bloquear' : 'vão bloquear'} />
@@ -134,7 +146,8 @@ export default function Inadimplentes() {
       )}
 
       {!hub && <Empty>Ainda sem leitura do Hub. Confira se a extensão está ligada no Chrome e abra qualquer página do Hub: a lista aparece aqui sozinha.</Empty>}
-      {hub && !itens.length && <Empty>Ninguém inadimplente agora. 🎉</Empty>}
+      {hub && todos.length > 0 && !itens.length && <Empty>Ninguém encontrado com “{busca}”.</Empty>}
+      {hub && !todos.length && <Empty>Ninguém inadimplente agora. 🎉</Empty>}
 
       {vai.length > 0 && (
         <Grupo cor={COR.vai} titulo={`Vai bloquear (${vai.length})`} dica="O Stripe ainda vai tentar cobrar de novo: dá tempo de evitar o bloqueio. A data do bloqueio é a prevista (3 dias depois da falha) e já entra na mensagem.">
@@ -155,9 +168,9 @@ export default function Inadimplentes() {
         <section className="space-y-2">
           <button onClick={() => setVerFalei(!verFalei)} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold uppercase tracking-wide ${COR.falei.titulo} hover:bg-slate-100`}>
             <span>Já falei ({falei.length})</span>
-            <span className="text-xs normal-case tracking-normal">{verFalei ? 'esconder ▴' : 'mostrar ▾'}</span>
+            <span className="text-xs normal-case tracking-normal">{verFalei || busca ? 'esconder ▴' : 'mostrar ▾'}</span>
           </button>
-          {verFalei && (
+          {(verFalei || busca) && (
             <div className="space-y-2">
               <p className="px-1 text-xs text-slate-500">Você já falou com eles. Se não pagarem, voltam para cima no dia do próximo contato (3 dias depois do 1º, 7 dias depois do 2º), ou na hora se o acesso for bloqueado.</p>
               {falei.map((x) => card(x, COR.falei))}
@@ -174,9 +187,9 @@ export default function Inadimplentes() {
         <section className="space-y-2">
           <button onClick={() => setVerNao(!verNao)} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-semibold uppercase tracking-wide ${COR.falei.titulo} hover:bg-slate-100`}>
             <span>Não cobrar mais ({naoCobrar.length})</span>
-            <span className="text-xs normal-case tracking-normal">{verNao ? 'esconder ▴' : 'mostrar ▾'}</span>
+            <span className="text-xs normal-case tracking-normal">{verNao || busca ? 'esconder ▴' : 'mostrar ▾'}</span>
           </button>
-          {verNao && (
+          {(verNao || busca) && (
             <div className="space-y-2">
               <p className="px-1 text-xs text-slate-500">Avisaram que não vão mais jogar. A central não cobra mais; somem daqui quando o Hub tirar da lista (em até 30 dias).</p>
               {naoCobrar.map((x) => card(x, COR.falei))}

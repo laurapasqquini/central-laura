@@ -141,3 +141,15 @@ export function situacao(hist = {}, x, hoje) {
     pedeAtencao: n === 0 || (n < MAX_CONTATOS && proximoEm <= hoje) || (!!virouBloqueado && n < MAX_CONTATOS + 1),
   };
 }
+
+// Busca na lista: por nome (sem acento, qualquer parte) ou, se só tiver números, pelo final do celular (ex.: os 4 últimos dígitos)
+export function acha(x, busca) {
+  const q = String(busca || '').trim();
+  if (!q) return true;
+  const sem = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/^[\d\s().+-]+$/.test(q)) {
+    const dig = q.replace(/\D/g, '');
+    return !!dig && String(x.telefone || '').replace(/\D/g, '').endsWith(dig);
+  }
+  return sem(x.nome).includes(sem(q));
+}

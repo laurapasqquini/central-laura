@@ -113,3 +113,15 @@ test('"não cobrar mais": sai da cobrança, desfaz, e não vale se a pessoa volt
   assert.equal(s.naoCobrar, null);
   assert.equal(s.tipo, 'reincidente');
 });
+
+test('busca: por nome sem acento ou pelo final do celular', async () => {
+  const { acha } = await import('../src/lib/inadimplentes.js');
+  const x = { nome: 'Fulana de Tal', telefone: '5544999991234' };
+  assert.ok(acha(x, ''));
+  assert.ok(acha(x, 'fulána'));
+  assert.ok(acha(x, 'de tal'));
+  assert.ok(acha(x, '1234'));
+  assert.ok(!acha(x, '9999'));
+  assert.ok(!acha(x, 'beltrana'));
+  assert.ok(!acha({ nome: 'Sem Telefone' }, '1234'));
+});
