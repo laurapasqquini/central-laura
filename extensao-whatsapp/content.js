@@ -161,8 +161,9 @@ async function lerPendencias() {
   const itens = await lerListaConversas();
   if (itens?.length) chrome.runtime.sendMessage({ tipo: 'whatsapp', dados: { em: new Date().toISOString(), itens } });
 }
-setTimeout(lerPendencias, 20e3);
-setInterval(lerPendencias, 60e3);
+// leitura automática da lista de conversas DESLIGADA (a aba WhatsApp saiu da central). Para voltar: reativar as duas linhas abaixo.
+// setTimeout(lerPendencias, 20e3);
+// setInterval(lerPendencias, 60e3);
 
 if (globalThis.chrome?.runtime?.onMessage)
   chrome.runtime.onMessage.addListener((msg, _s, responder) => {

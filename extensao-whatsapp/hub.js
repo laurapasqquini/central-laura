@@ -487,6 +487,54 @@ async function concluirNoHub() {
   }
 }
 
+// Baixa no Hub pedida na Central ("Não cobrar mais" e a Laura confirmou "dar baixa no Hub também"):
+// em Assinaturas › Cobranças clica em "Não pagou" no cartão da pessoa e confirma em "Registrar baixa".
+// Só age no cartão com o nome EXATO (um só) e só se a janela abrir com "Não pagou — dar baixa" e o mesmo nome;
+// qualquer coisa diferente: cancela a janela e para. A assinatura não é cancelada (isso é no Stripe).
+let baixando = false;
+let ultimaBaixa = 0;
+async function baixasNoHub() {
+  if (baixando || Date.now() - ultimaBaixa < 45e3 || location.pathname !== '/assinaturas') return 0;
+  const main = document.querySelector('main');
+  if (!main || ![...main.querySelectorAll('button')].some((b) => /Não pagou/.test(b.textContent))) return 0; // não está na lista de Cobranças
+  ultimaBaixa = Date.now();
+  baixando = true;
+  try {
+    const resp = await new Promise((r) => chrome.runtime.sendMessage({ tipo: 'hub-baixas-lista' }, r));
+    const lista = (resp?.ok ? resp.lista || [] : []).filter((h) => h.nome);
+    let feitos = 0;
+    const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (const h of lista) {
+      const nome = h.nome.trim().toLowerCase();
+      const nomes = [...main.querySelectorAll('*')].filter((e) => !e.childElementCount && e.textContent.trim().toLowerCase() === nome);
+      if (nomes.length !== 1) continue; // sumiu (já baixado) ou nome repetido: não arrisca
+      let card = nomes[0];
+      for (let i = 0; i < 8 && card; i++) {
+        card = card.parentElement;
+        if (card && [...card.querySelectorAll('button')].filter((b) => /Não pagou/.test(b.textContent)).length === 1) break;
+      }
+      const botao = card && [...card.querySelectorAll('button')].find((b) => /Não pagou/.test(b.textContent));
+      if (!botao) continue;
+      botao.click();
+      await pausa(900);
+      const janela = document.querySelector('[role="dialog"]');
+      const reg = janela && [...janela.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Registrar baixa');
+      if (!janela || !reg || !/Não pagou — dar baixa/.test(janela.textContent) || !janela.textContent.toLowerCase().includes(nome)) {
+        [...(janela?.querySelectorAll('button') || [])].find((b) => b.textContent.trim() === 'Cancelar')?.click();
+        break;
+      }
+      reg.click();
+      await pausa(2500);
+      if (document.querySelector('[role="dialog"]')) break;
+      feitos++;
+    }
+    if (feitos) aviso(`✓ ${feitos} ${feitos > 1 ? 'baixas feitas' : 'baixa feita'} no Hub (pedidas na Central). Lembre de cancelar no Stripe.`, 7000);
+    return feitos;
+  } finally {
+    baixando = false;
+  }
+}
+
 // Pagamento Pix (Torneios): quem está "a cobrar" vai para a Central, que monta a cobrança do dia
 const dadosPix = () =>
   fetch('/api/torneios/pix', { credentials: 'include' })
@@ -786,6 +834,7 @@ async function tentar() {
   lerGanhadoresApi();
   lerPlanoApi();
   lerInadimplentes();
+  baixasNoHub();
   if (location.pathname === '/atividades') {
     if (!lerAtividadesLaura()) return;
     enviando = true; // segura outras leituras enquanto conclui

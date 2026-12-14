@@ -223,7 +223,13 @@ function Grupo({ cor, titulo, dica, children }) {
 }
 
 function Pessoa({ x, cor, msg, sit, bloqueio, urgente, aberta, onAlternar }) {
-  const { falarInadimplente, naoCobrarInadimplente } = useStore();
+  const { state, falarInadimplente, naoCobrarInadimplente } = useStore();
+  // "Não cobrar mais" com baixa no Hub: a extensão faz o "Não pagou › Registrar baixa" ao abrir o Hub
+  const naoCobrar = (x) => {
+    if (!confirm(`${primeiroNome(x.nome)} avisou que não vai mais jogar? Paro de cobrar aqui (some daqui quando o Hub tirar, em até 30 dias).`)) return;
+    const baixa = confirm(`Dar baixa no Hub também?\n\nA extensão faz "Não pagou › Registrar baixa" de ${x.nome} quando você abrir o Hub: ele sai de Cobranças e fica registrado como inadimplente no cadastro.\n\nA assinatura NÃO é cancelada: isso continua sendo no Stripe.\n\nOK = dar baixa no Hub também · Cancelar = só parar de cobrar aqui`);
+    naoCobrarInadimplente(x, ref, baixa);
+  };
   const ref = today();
   const [copiado, setCopiado] = useState('');
   const texto = msg
@@ -262,6 +268,7 @@ function Pessoa({ x, cor, msg, sit, bloqueio, urgente, aberta, onAlternar }) {
               {sit.semRetorno && <span className={`rounded px-1.5 py-0.5 ${sit.contatos > 3 ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'}`}>{sit.contatos > 3 ? `último contato enviado em ${fmtCurto(falouEm)}` : 'falta o último contato'}</span>}
               {sit.virouBloqueado && <span className="rounded bg-red-50 px-1.5 py-0.5 text-red-800 ring-1 ring-red-200">foi bloqueado depois do último contato</span>}
               {sit.naoCobrar && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">não cobrar mais · desde {fmtCurto(sit.naoCobrar)}</span>}
+              {sit.naoCobrar && (state.hubBaixas || []).some((h) => h.id === x.id) && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800 ring-1 ring-amber-200">baixa no Hub: abra o Hub para a extensão fazer</span>}
               {proximo && <span className="rounded bg-slate-50 px-1.5 py-0.5 text-slate-500 ring-1 ring-slate-200">{proximo}</span>}
               {sit.reincidente && <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-800 ring-1 ring-violet-200">inadimplente de novo{sit.ultimaVez ? ` (última vez em ${mesAno(sit.ultimaVez)})` : ''}</span>}
             </div>
@@ -306,7 +313,7 @@ function Pessoa({ x, cor, msg, sit, bloqueio, urgente, aberta, onAlternar }) {
                 </>
               )}
               {!sit.naoCobrar && (
-                <button onClick={() => confirm(`${primeiroNome(x.nome)} avisou que não vai mais jogar? Paro de cobrar (some daqui quando o Hub tirar, em até 30 dias).`) && naoCobrarInadimplente(x, ref)} className="ml-auto rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 ring-1 ring-slate-300 hover:bg-slate-50 hover:text-slate-800">
+                <button onClick={() => naoCobrar(x)} className="ml-auto rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-500 ring-1 ring-slate-300 hover:bg-slate-50 hover:text-slate-800">
                   Não cobrar mais
                 </button>
               )}

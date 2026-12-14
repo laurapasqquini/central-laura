@@ -54,6 +54,14 @@ async function listaConcluir() {
   return { lista: Array.isArray(j[0]?.c) ? j[0].c : [] };
 }
 
+// Baixas pedidas na Central ("Não cobrar mais" + confirmou dar baixa no Hub): só lê a fila dela (RLS)
+async function listaBaixas() {
+  const r = await fetch(`${URL}/rest/v1/central_state?select=c:data->hubBaixas`, { headers: { apikey: KEY, Authorization: `Bearer ${await token()}` } });
+  if (!r.ok) throw new Error(`Não leu a Central (${r.status})`);
+  const j = await r.json();
+  return { lista: Array.isArray(j[0]?.c) ? j[0].c : [] };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, responder) => {
   // aba do Hub aberta em segundo plano para ler os ganhadores (e fechada logo depois)
   if (msg.tipo === 'abrir-aba') return void chrome.tabs.create({ url: msg.url, active: false });
@@ -77,6 +85,7 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
     : msg.tipo === 'extrato' ? enviar({ texto: msg.dados.texto, contato: `Gmail · ${msg.dados.nome}` }, 'extrato')
     : msg.tipo === 'puxar-faturas' ? abrirGmail()
     : msg.tipo === 'hub-concluir-lista' ? listaConcluir()
+    : msg.tipo === 'hub-baixas-lista' ? listaBaixas()
     : Promise.resolve();
   run.then((r) => responder({ ok: true, ...r }), (e) => responder({ ok: false, erro: e.message }));
   return true; // resposta assíncrona

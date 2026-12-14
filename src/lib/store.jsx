@@ -792,6 +792,8 @@ export function StoreProvider({ user, children }) {
           }
           if (!Array.isArray(d?.itens)) continue;
           s = { ...s, inadimplentesHub: { em: new Date(r.created_at).toISOString(), itens: d.itens } };
+          // fila de baixas no Hub: quem já saiu da lista de Cobranças foi baixado (ou pagou); some da fila, e passa de 7 dias também
+          if (s.hubBaixas?.length) s = { ...s, hubBaixas: s.hubBaixas.filter((h) => h.em >= addDays(today(), -7) && d.itens.some((i) => i.id === h.id)) };
           // histórico por pessoa (episódios e contatos): só avança com listas novas
           const dia = toStr(new Date(r.created_at));
           if (dia >= (s.inadHistDia || '')) s = { ...s, inadHist: atualizarHistorico(s.inadHist, d.itens, dia, s.inadHist ? {} : s.inadimplentesContato || {}), inadHistDia: dia };
@@ -1060,10 +1062,12 @@ export function StoreProvider({ user, children }) {
           return { ...s, inadHist: marcarContato(base, x, dia, today()) };
         }),
       // "não cobrar mais" (quem avisou que não vai mais jogar): dia marca, null volta a cobrar
-      naoCobrarInadimplente: (x, dia) =>
+      // baixaHub: a Laura confirmou que a extensão deve dar baixa no Hub (Não pagou › Registrar baixa); fica na fila hubBaixas
+      naoCobrarInadimplente: (x, dia, baixaHub = false) =>
         setState((s) => {
           const base = s.inadHist || atualizarHistorico({}, s.inadimplentesHub?.itens || [], today(), s.inadimplentesContato || {});
-          return { ...s, inadHist: marcarNaoCobrar(base, x, dia, today()) };
+          const fila = (s.hubBaixas || []).filter((h) => h.id !== x.id);
+          return { ...s, inadHist: marcarNaoCobrar(base, x, dia, today()), hubBaixas: dia && baixaHub ? [...fila, { id: x.id, nome: x.nome, em: today() }] : fila };
         }),
       setMsgInadimplentes: (patch) => setState((s) => ({ ...s, msgInadimplentes: { ...(s.msgInadimplentes || {}), ...patch } })),
       // saúde: remédios (cadastro e "tomei") e o ciclo menstrual (dias de menstruação, fluxo e sintomas)
