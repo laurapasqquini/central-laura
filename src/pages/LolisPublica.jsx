@@ -426,6 +426,19 @@ function Dia({ dia, andamento, banco, adiantar, expansao, token, conhecidas = []
   const cardapio = [...itensExpansao(expansao), ...adiantar, ...banco];
   const itensPuxados = puxados.map((k) => cardapio.find((t) => t.key === k)).filter(Boolean);
   const pendPuxados = itensPuxados.filter((t) => !feitos.includes(t.key)).length;
+  // o que já foi feito sai das listas e vai para "Já feitas" (lá dá para desmarcar)
+  const feitoT = (t) => feitos.includes(t.key) || !!t.feito;
+  const atrasadasPend = dia.atrasadas.filter((t) => !feitos.includes(t.key));
+  const sorteioPend = itensSorteio.filter((x) => !feitos.includes(x.key));
+  const tarefasPend = tarefas.filter((t) => (ehLembretes(t) ? !(lembretesOk || t.feito) : !feitoT(t)));
+  const puxadosPend = itensPuxados.filter((t) => !feitos.includes(t.key));
+  const jaFeitas = [
+    ...dia.atrasadas.filter((t) => feitos.includes(t.key)).map((t) => ({ key: t.key, titulo: tituloExpansao(t.titulo) })),
+    ...itensSorteio.filter((x) => feitos.includes(x.key)).map((x) => ({ key: x.key, titulo: x.titulo })),
+    // marcada na central ou lembretes (feitos item a item): não desmarca por aqui
+    ...tarefas.filter((t) => !tarefasPend.includes(t)).map((t) => ({ key: t.key, titulo: tituloExpansao(t.titulo), fixa: ehLembretes(t) || !feitos.includes(t.key) })),
+    ...itensPuxados.filter((t) => feitos.includes(t.key)).map((t) => ({ key: t.key, titulo: tituloExpansao(t.titulo) })),
+  ];
   const noCardapio = cardapio.filter((t) => !puxados.includes(t.key) && (!feitos.includes(t.key) || t.continua)).length;
 
   const abrirSorteio = (alvo) => {
@@ -467,9 +480,9 @@ function Dia({ dia, andamento, banco, adiantar, expansao, token, conhecidas = []
         <Cardapio expansao={itensExpansao(expansao)} banco={banco} adiantar={adiantar} puxados={puxados} feitos={feitos} puxar={(k) => guardarPuxados([...puxados, k])} />
       ) : aba === 'tarefas' ? (
         <>
-          {dia.atrasadas.length > 0 && (
+          {atrasadasPend.length > 0 && (
             <Secao titulo="⚠️ Atrasadas (prioridade)">
-              {dia.atrasadas.map((t) => (
+              {atrasadasPend.map((t) => (
                 <Tarefa key={t.key} t={t} feito={feitos.includes(t.key)} marca={marcas[t.key]} onMarcar={() => marcar(t.key)} />
               ))}
             </Secao>
@@ -478,7 +491,7 @@ function Dia({ dia, andamento, banco, adiantar, expansao, token, conhecidas = []
           {dia.date === today() && <EntregasLolis token={token} />}
 
           <Secao titulo="Tarefas do dia">
-            {itensSorteio.map((x) => (
+            {sorteioPend.map((x) => (
               <div key={x.key} className={`flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-slate-200/70 ${feitos.includes(x.key) ? 'opacity-50' : ''}`}>
                 <Marca feito={feitos.includes(x.key)} marca={marcas[x.key]} onClick={() => marcar(x.key)} />
                 <span className={`flex-1 text-[15px] ${feitos.includes(x.key) ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
@@ -490,14 +503,14 @@ function Dia({ dia, andamento, banco, adiantar, expansao, token, conhecidas = []
                 </button>
               </div>
             ))}
-            {tarefas.map((t) =>
+            {tarefasPend.map((t) =>
               ehLembretes(t) ? (
                 <Lembretes key={t.key} t={t} lembretes={lembretes} feito={lembretesOk || !!t.feito} feitos={feitos} marcas={marcas} marcar={marcar} />
               ) : (
                 <Tarefa key={t.key} t={t} feito={feitos.includes(t.key) || !!t.feito} marca={marcas[t.key]} onMarcar={() => marcar(t.key)} />
               ),
             )}
-            {!tarefas.length && !itensSorteio.length && <Caixa>Nenhuma tarefa.</Caixa>}
+            {!tarefasPend.length && !sorteioPend.length && <Caixa>{tarefas.length || itensSorteio.length ? 'Tudo feito por aqui 👏' : 'Nenhuma tarefa.'}</Caixa>}
             {dia.date === today() && <NovaTarefa token={token} conhecidas={conhecidas} />}
           </Secao>
 
@@ -562,7 +575,9 @@ function Dia({ dia, andamento, banco, adiantar, expansao, token, conhecidas = []
             </Secao>
           )}
 
-          <Puxadas itens={itensPuxados} feitos={feitos} marcas={marcas} marcar={marcar} devolver={(k) => guardarPuxados(puxados.filter((x) => x !== k))} />
+          <Puxadas itens={puxadosPend} feitos={feitos} marcas={marcas} marcar={marcar} devolver={(k) => guardarPuxados(puxados.filter((x) => x !== k))} />
+
+          <JaFeitas itens={jaFeitas} marcas={marcas} marcar={marcar} />
 
           {andamento.length > 0 && (
             <Secao titulo="🗂️ Em andamento">
@@ -779,7 +794,7 @@ function Mensagem({ b, feito, marca, onMarcar, semCopiar }) {
 // Tarefa do dia com os lembretes de brinde de sorteios anteriores: abre e mostra cada mensagem com a sua bolinha.
 // Fica feita sozinha quando todas forem marcadas.
 function Lembretes({ t, lembretes, feito, feitos, marcas, marcar }) {
-  const [aberto, setAberto] = useState(!feito);
+  const [aberto, setAberto] = useState(false); // só abre quando ela clica
   const ok = lembretes.filter((b) => feitos.includes(b.key)).length;
   return (
     <div className={`space-y-2 rounded-xl bg-white px-3 py-2.5 shadow-sm ring-1 ring-slate-200/70 ${feito && !aberto ? 'opacity-50' : ''}`}>
@@ -793,12 +808,40 @@ function Lembretes({ t, lembretes, feito, feitos, marcas, marcar }) {
       {aberto && (
         <div className="space-y-2">
           <p className="text-xs text-slate-500">No privado, para ganhadores de outros dias. O telefone está em cada um (ou no Hub › Sorteio Diário › Ganhadores do dia). Marque cada um: quando todos estiverem marcados, a tarefa fica feita.</p>
-          {lembretes.map((b) => (
+          {/* os que faltam primeiro; os já mandados vão para o fim */}
+          {[...lembretes.filter((b) => !feitos.includes(b.key)), ...lembretes.filter((b) => feitos.includes(b.key))].map((b) => (
             <Mensagem key={b.key} b={b} feito={feitos.includes(b.key)} marca={marcas[b.key]} onMarcar={() => marcar(b.key)} />
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+// O que ela já fez hoje: fica guardado aqui embaixo, fechado, para não misturar com o que falta.
+function JaFeitas({ itens, marcas, marcar }) {
+  const [aberto, setAberto] = useState(false);
+  if (!itens.length) return null;
+  return (
+    <section className="space-y-2">
+      <button onClick={() => setAberto(!aberto)} className="flex w-full items-center gap-2 px-1 text-left text-sm font-bold uppercase tracking-wide text-slate-500">
+        ✅ Já feitas ({itens.length}) <span className="text-xs">{aberto ? '▲' : '▼'}</span>
+      </button>
+      {aberto && (
+        <div className="space-y-1.5">
+          {itens.map((x) => (
+            <div key={x.key} className="flex items-center gap-3 rounded-xl bg-white/70 px-3 py-2 ring-1 ring-slate-200/70">
+              {x.fixa ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs text-white">✓</span> : <Marca feito marca={marcas[x.key]} onClick={() => marcar(x.key)} />}
+              <span className="min-w-0 flex-1 text-sm text-slate-400 line-through">
+                {x.titulo}
+                <Nota marca={marcas[x.key]} />
+              </span>
+            </div>
+          ))}
+          <p className="px-1 text-xs text-slate-400">Marcou sem querer? Clique na bolinha para voltar para a lista.</p>
+        </div>
+      )}
+    </section>
   );
 }
 
