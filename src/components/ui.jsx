@@ -443,7 +443,7 @@ export function TaskModal({ id, onClose }) {
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
 
   const save = () => {
-    updateTask(id, { title: form.title, area: form.area, who: form.area === 'gralha' ? 'laura' : form.who, due: form.due || null, urgent: form.urgent, hub: !!form.hub, whats: !!form.whats, notes: form.notes });
+    updateTask(id, { title: form.title, area: form.area, who: form.area === 'gralha' ? 'laura' : form.who, due: form.due || null, urgent: form.urgent, hub: !!form.hub, notes: form.notes });
     onClose();
   };
 
@@ -472,9 +472,6 @@ export function TaskModal({ id, onClose }) {
         </label>
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
           <input type="checkbox" checked={!!form.hub} onChange={(e) => set('hub')(e.target.checked)} className="h-4 w-4 accent-emerald-600" /> Fazer no RANKEN Hub
-        </label>
-        <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-          <input type="checkbox" checked={!!form.whats} onChange={(e) => set('whats')(e.target.checked)} className="h-4 w-4 accent-emerald-600" /> 💬 Só na aba WhatsApp (fora da lista do dia)
         </label>
         <Field label="Notas">
           <textarea rows={10} className={`${inputCls} min-h-[14rem] resize-y leading-relaxed`} value={form.notes || ''} onChange={(e) => set('notes')(e.target.value)} placeholder="Detalhes, contato, link…" />

@@ -31,7 +31,6 @@ test('lista do período: só da Lolis, pelo dia em que delegou, com a contagem',
     t('b', { due: '2026-11-13' }),
     t('c', { createdAt: '2026-11-10' }),
     t('d', { who: 'laura' }),
-    t('e', { whats: true }),
     t('f', { createdAt: undefined }),
   ];
   const r = delegadas(tasks, ctx(), { de: '2026-11-16', ate: '2026-11-16' });

@@ -52,7 +52,7 @@ const semAcento = (s = '') => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLower
 export function delegadas(tasks, ctx, { de = '', ate = '9999', busca = '' } = {}) {
   const q = semAcento(busca.trim());
   const itens = tasks
-    .filter((t) => t.who === 'lolis' && !t.whats)
+    .filter((t) => t.who === 'lolis')
     // com busca, procura em tudo; em "Tudo" (de vazio) entram também as antigas sem data de criação
     .filter((t) => (q ? semAcento(`${t.title} ${t.notes || ''}`).includes(q) : !de || (t.createdAt && t.createdAt >= de && t.createdAt <= ate)))
     .map((t) => ({ id: t.id, titulo: t.title, notas: t.notes || '', delegadaEm: t.createdAt || null, origem: t.criadaPelaLolis ? 'Lolis' : t.hubLolis ? 'Hub' : 'Central', ...situacao(t, ctx) }))
