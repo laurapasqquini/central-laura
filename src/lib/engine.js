@@ -444,14 +444,14 @@ export function mensagemLolis(state, ref = today()) {
     ...semData.map((x) => `• ${x.title}`),
     adiantar.length ? '\n*Se sobrar tempo, já pode adiantar:*' : '',
     ...adiantar.map((t) => `• ${t}`),
-    '\nO que for financeiro ou que você não conseguir resolver, me manda 💚',
+    '\nO que for financeiro ou que você não conseguir resolver, me manda.',
   ].filter(Boolean).join('\n');
 }
 
 // ── Mensagens para a Lolis (ela não acessa a central) ──
 // Segunda (ou 1º dia útil da semana): a semana inteira. Outros dias: só o que foge da rotina.
 // Se aparecer pedido novo depois de mandar, a tarefa volta só com o que é novo.
-const FIM_LOLIS = 'Me manda no fim do dia o que você fez 💚';
+const FIM_LOLIS = 'Me manda no fim do dia o que você fez.';
 const ddmm = (s) => s.slice(8, 10) + '/' + s.slice(5, 7);
 const DIA_NOME = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -870,10 +870,10 @@ function mensagemDiaLolis(state, date, late) {
 const mensagemNovosLolis = (novos) => {
   const comuns = novos.filter((x) => !x.tipo);
   return [
-    `Lolis, ${novos.length === 1 ? 'mais uma coisa' : 'mais algumas coisas'} pra hoje:`,
+    `Oii Lolis, tudo bem? ${novos.length === 1 ? 'Mais uma coisa' : 'Mais algumas coisas'} pra hoje:`,
     ...comuns.map((x) => `• ${x.title}`),
     ...blocoBrindes(novos.filter((x) => x.tipo)),
-    '\nValeu 💚',
+    '\nValeu!',
   ].join('\n');
 };
 

@@ -201,7 +201,7 @@ export function marcosDoDia(date) {
   return out;
 }
 
-// Postagem dos melhores da rodada (Hub > Ranking > Histórico de rodadas):
+// Postagem dos melhores da rodada (Hub > Ranking > Histórico de rodadas); na última rodada, campeões da etapa:
 // tênis e beach depois do domingo em que a rodada termina (cada um no seu Instagram).
 const POSTAGEM = [
   { esporte: 'tenis', insta: 'Instagram do tênis' },
@@ -264,8 +264,11 @@ export function rotinasDoDia(date, addDays) {
     if (!espalhar && k > 1) continue;
     todos.forEach(({ c, p, rd }, i) => {
       const dia = espalhar ? Math.min(3, Math.floor(i / POR_DIA) + 1) : 1;
-      // uma tarefa por categoria, para marcar cada post separado
-      if (dia === k) out.push({ id: `melhores-${c.id}`, title: `Melhores da rodada · ${c.curto} ${c.cidade} · R${rotuloRodada(rd)} (${p.insta})`, hubPath: 'ranking' });
+      // uma tarefa por categoria, para marcar cada post separado.
+      // Última rodada da etapa: no lugar dos melhores da rodada, a arte e o post dos campeões da etapa.
+      if (dia !== k) return;
+      if (rd === ultima(c)) out.push({ id: `campeoes-${c.id}`, title: `Campeões da etapa · ${c.curto} ${c.cidade} · fazer a arte e postar (${p.insta})`, hubPath: 'ranking' });
+      else out.push({ id: `melhores-${c.id}`, title: `Melhores da rodada · ${c.curto} ${c.cidade} · R${rotuloRodada(rd)} (${p.insta})`, hubPath: 'ranking' });
     });
   }
   return out;

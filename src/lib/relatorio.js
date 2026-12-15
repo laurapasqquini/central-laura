@@ -33,6 +33,7 @@ export function tituloLimpo(t) {
   if ((m = s.match(/^Recado do WhatsApp d[oa] \S+ — (.+)$/))) return { grupo: 'Recados do WhatsApp', item: m[1] };
   if ((m = s.match(/^Cobrar (?:mensalidade|renova[cç][aã]o) Pix — (.+?) \((.+?)\)/i))) return { grupo: 'Cobranças Pix', item: `${m[1]} (${m[2]})` };
   if ((m = s.match(/^\[Expansão (.+?)\] (.+)$/))) return { grupo: `Expansão ${m[1]}`, item: m[2] };
+  if ((m = s.match(/^Campeões da etapa · (.+?) · fazer a arte e postar/))) return { grupo: 'Campeões da etapa', item: m[1] };
   if ((m = s.match(/^Melhores da rodada · (.+)$/))) return { grupo: 'Melhores da rodada', item: m[1].replace(/\s*\(Instagram d[oa] \w+\)/, '') };
   return { grupo: null, item: s };
 }
