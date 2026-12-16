@@ -22,7 +22,8 @@ export function aplicarHubLaura(s, d, { hoje, uid }) {
       ),
     };
   }
-  if (s.pixCobrar) d = { ...d, abertas: d.abertas.filter((a) => !PIX_HUB.test(a.titulo)) };
+  // cobranças Pix das Atividades do Hub não viram tarefa aqui (desligadas em 16/12/2026)
+  d = { ...d, abertas: d.abertas.filter((a) => !PIX_HUB.test(a.titulo)) };
   const chave = (titulo, prazo) => `${titulo.trim().toLowerCase()}|${prazo || ''}`;
   const abertas = new Map(d.abertas.map((a) => [chave(a.titulo, a.prazo), a]));
   const dia = d.dia || hoje;

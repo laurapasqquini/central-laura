@@ -120,7 +120,10 @@ const ESPORTE_PIX = { beach_tennis: 'Beach Tennis', tenis: 'Tênis', padel: 'Pad
 export { PIX_HUB } from './hubLaura.js';
 export const PIX_URGENTE_DIAS = 7;
 export const ehPix = (x) => x.freq === 'pix' || PIX_HUB.test(x.title || '');
+// desligado em 16/12/2026: a Laura não quer mais as cobranças Pix como tarefa na central
+export const COBRANCAS_PIX_LIGADAS = false;
 export function cobrancasPixDoDia(state, date) {
+  if (!COBRANCAS_PIX_LIGADAS) return [];
   const p = state.pixCobrar;
   if (!p?.itens?.length || date !== today() || p.dia < addDays(date, -3)) return [];
   return p.itens.map((i) => {
